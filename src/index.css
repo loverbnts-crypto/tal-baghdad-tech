@@ -1,0 +1,364 @@
+/* DO NOT CHANGE */
+@import "tailwindcss";
+@import "tw-animate-css";
+@custom-variant dark (&:is(.dark *));
+
+/* DO NOT CHANGE */
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* CHANGE VALUES FOR THEME */
+:root {
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+/* ================================================================== */
+/*  Tel Baghdad luxury brand theme (Tailwind v4 @theme tokens)        */
+/*  Red (#C62828) primary + Gold (#D4AF37) luxury duo                 */
+/* ================================================================== */
+@theme {
+  /* Brand palette — elegant red primary, luxury gold secondary */
+  --color-brand: #c62828;
+  --color-brand-deep: #a01f1f;
+  --color-brand-soft: #ef9a9a;
+  --color-gold: #d4af37;
+  --color-gold-deep: #9a7b1e;
+  --color-gold-soft: #ead48b;
+  --color-ink: #222222;
+  --color-mist: #f8f8f8;
+
+  /* Typography */
+  --font-sans: "Tajawal", "Cairo", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-display: "Cairo", "Tajawal", ui-sans-serif, system-ui, sans-serif;
+
+  /* Soft, brand, gold and lifted shadows */
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -14px rgb(0 0 0 / 0.12);
+  --shadow-brand: 0 10px 26px -10px rgb(198 40 40 / 0.45);
+  --shadow-gold: 0 10px 26px -10px rgb(212 175 55 / 0.5);
+  --shadow-lift: 0 26px 52px -22px rgb(0 0 0 / 0.25);
+
+  /* Animations */
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-float-delay: float 6s ease-in-out 3s infinite;
+  --animate-float-slow: float 8s ease-in-out 1.5s infinite;
+  --animate-marquee: marquee 32s linear infinite;
+  --animate-pulse-ring: pulse-ring 2.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-12px);
+    }
+  }
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes pulse-ring {
+    0% {
+      transform: scale(1);
+      opacity: 0.6;
+    }
+    70%,
+    100% {
+      transform: scale(1.9);
+      opacity: 0;
+    }
+  }
+  @keyframes pop {
+    0% {
+      transform: scale(0.4);
+    }
+    60% {
+      transform: scale(1.25);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+}
+
+/* ================================================================== */
+/*  Custom utilities                                                  */
+/* ================================================================== */
+
+/* Frosted glass panels (light) */
+@utility glass {
+  background: rgb(255 255 255 / 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgb(255 255 255 / 0.55);
+}
+
+/* Frosted glass panels (dark) */
+@utility glass-dark {
+  background: rgb(255 255 255 / 0.06);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgb(255 255 255 / 0.12);
+}
+
+/* Signature brand (red) gradient fill */
+@utility bg-brand-grad {
+  background-image: linear-gradient(135deg, #e53935 0%, #c62828 48%, #a11e1e 100%);
+}
+
+/* Brand gradient text */
+@utility text-brand-grad {
+  background-image: linear-gradient(120deg, #e53935 0%, #c62828 55%, #a11e1e 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+/* Luxury gold gradient fill (sparingly) */
+@utility bg-gold-grad {
+  background-image: linear-gradient(135deg, #f4de93 0%, #d4af37 48%, #b8912b 100%);
+}
+
+/* Gold gradient text (sparingly) */
+@utility text-gold-grad {
+  background-image: linear-gradient(120deg, #e9cf7f 0%, #d4af37 55%, #b8912b 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+/* Signature duo: red → gold brand gradient fill (primary CTAs, badges) */
+@utility bg-brand-gold-grad {
+  background-image: linear-gradient(120deg, #e53935 0%, #c62828 42%, #d4af37 100%);
+}
+
+/* Duo red → gold gradient text (headlines on light) */
+@utility text-brand-gold-grad {
+  background-image: linear-gradient(120deg, #e53935 0%, #c62828 42%, #b8912b 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+/* Duo gold → red gradient text (headlines on dark) */
+@utility text-gold-brand-grad {
+  background-image: linear-gradient(120deg, #e9cf7f 0%, #d4af37 30%, #c62828 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+/* Duo red + gold soft ring shadow for framed elements */
+@utility shadow-brand-gold {
+  box-shadow:
+    0 10px 26px -10px rgb(198 40 40 / 0.4),
+    0 6px 18px -8px rgb(212 175 55 / 0.35);
+}
+
+/* Subtle dot grid that inherits text color */
+@utility bg-dot-grid {
+  background-image: radial-gradient(currentColor 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Hide scrollbars (mobile filter rows) */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Shine sweep across premium buttons */
+@utility btn-shine {
+  position: relative;
+  overflow: hidden;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      105deg,
+      transparent 35%,
+      rgb(255 255 255 / 0.45) 50%,
+      transparent 65%
+    );
+    transform: translateX(160%);
+    transition: transform 0.7s ease;
+    pointer-events: none;
+  }
+  &:hover::after {
+    transform: translateX(-160%);
+  }
+}
+
+/* ================================================================== */
+/*  Base layer polish                                                 */
+/* ================================================================== */
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  button:not([disabled]),
+  [role="button"]:not([disabled]) {
+    cursor: pointer;
+  }
+
+  /* Smooth scrolling with offset for the fixed navbar */
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 96px;
+  }
+  section[id] {
+    scroll-margin-top: 88px;
+  }
+
+  /* Brand duo selection: gold highlight, red text */
+  ::selection {
+    background: rgb(212 175 55 / 0.35);
+    color: #a01f1f;
+  }
+
+  /* Premium RTL scrollbar — red → gold */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #f4f4f5;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #c62828, #d4af37);
+    border-radius: 999px;
+    border: 2px solid #f4f4f5;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #a01f1f;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #c62828 #f4f4f5;
+  }
+
+  /* Respect reduced-motion preferences */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

@@ -1,0 +1,79 @@
+import { useStoreCategories } from "@/lib/storefront";
+import { ArrowLeft, Boxes } from "lucide-react";
+import { FadeUp, SectionHeading } from "./Section";
+
+export default function Categories() {
+  const { categories, isLoading } = useStoreCategories();
+
+  return (
+    <section id="categories" className="bg-mist py-24 sm:py-28">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <SectionHeading
+          eyebrow="تسوق حسب الفئة"
+          title={
+            <>
+              كل ما تحتاجه <span className="text-brand-gold-grad">تحت سقف واحد</span>
+            </>
+          }
+          subtitle="أقسام متكاملة من أحدث الأجهزة والإكسسوارات الأصلية بضمان رسمي وأفضل سعر في السوق."
+        />
+
+        {isLoading ? (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-7 lg:gap-5">
+            {Array.from({ length: 7 }).map((_, i) => (
+              <div
+                key={i}
+                className="animate-pulse flex h-40 flex-col items-center justify-center gap-4 rounded-3xl border border-ink/5 bg-white p-6"
+              >
+                <span className="size-16 rounded-2xl bg-ink/8" />
+                <span className="h-4 w-20 rounded-full bg-ink/8" />
+                <span className="h-3 w-14 rounded-full bg-ink/5" />
+              </div>
+            ))}
+          </div>
+        ) : categories.length === 0 ? (
+          <FadeUp>
+            <div className="mx-auto flex max-w-md flex-col items-center gap-4 rounded-3xl border border-dashed border-ink/15 bg-white px-6 py-16 text-center">
+              <span className="flex size-16 items-center justify-center rounded-full bg-brand/10">
+                <Boxes className="size-7 text-brand-deep" />
+              </span>
+              <div>
+                <p className="font-display text-lg font-extrabold text-ink">الأقسام في الطريق</p>
+                <p className="mt-1 text-sm text-ink/55">
+                  بمجرد إضافة المنتجات من لوحة التحكم ستظهر أقسامهم هنا تلقائياً.
+                </p>
+              </div>
+            </div>
+          </FadeUp>
+        ) : (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-7 lg:gap-5">
+            {categories.map((cat, i) => (
+              <FadeUp key={cat.id} delay={i * 0.06}>
+                <a
+                  href="#products"
+                  className="group relative flex h-full flex-col items-center gap-4 overflow-hidden rounded-3xl border border-ink/5 bg-white p-6 text-center shadow-soft transition-all duration-300 hover:-translate-y-2 hover:border-brand/40 hover:shadow-lift active:scale-[0.98]"
+                >
+                  <span className="pointer-events-none absolute -top-10 left-1/2 h-24 w-24 -translate-x-1/2 rounded-full bg-brand/10 blur-2xl opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                  {/* Gold top accent */}
+                  <span className="bg-brand-gold-grad absolute inset-x-6 top-0 h-0.5 scale-x-0 transition-transform duration-300 group-hover:scale-x-100" />
+                  <span className="relative flex size-16 items-center justify-center rounded-2xl bg-brand/10 text-brand-deep ring-1 ring-transparent transition-all duration-300 group-hover:-rotate-6 group-hover:scale-110 group-hover:bg-brand-gold-grad group-hover:text-white group-hover:ring-gold/50 group-hover:shadow-brand-gold">
+                    <cat.icon className="size-7 transition-transform duration-300 group-hover:scale-105" strokeWidth={1.9} />
+                  </span>
+                  <span>
+                    <span className="font-display block text-sm font-bold text-ink sm:text-base">
+                      {cat.name}
+                    </span>
+                    <span className="mt-1 block text-[11px] text-ink/45">{cat.count}</span>
+                  </span>
+                  <span className="mt-auto inline-flex items-center gap-1 text-xs font-semibold text-brand-deep opacity-0 transition-all duration-300 group-hover:opacity-100">
+                    تسوق الآن <ArrowLeft className="size-3.5" />
+                  </span>
+                </a>
+              </FadeUp>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

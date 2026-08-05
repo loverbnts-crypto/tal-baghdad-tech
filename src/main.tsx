@@ -1,0 +1,311 @@
+import { Toaster } from "@/components/ui/sonner";
+import { RequireAdmin, RequireSection } from "@/components/RequireAdmin";
+import { RequireAuth } from "@/components/RequireAuth";
+import { VlyToolbar } from "../vly-toolbar-readonly.tsx";
+import { ConvexAuthProvider } from "@convex-dev/auth/react";
+import { ConvexReactClient } from "convex/react";
+import React, { StrictMode, useEffect, lazy, Suspense } from "react";
+import { createRoot } from "react-dom/client";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router";
+import "./index.css";
+
+// Lazy load route components for better code splitting
+const Landing = lazy(() => import("./pages/Landing.tsx"));
+const AuthPage = lazy(() => import("./pages/Auth.tsx"));
+const Dashboard = lazy(() => import("./pages/Dashboard.tsx"));
+const Checkout = lazy(() => import("./pages/Checkout.tsx"));
+const OrderSuccess = lazy(() => import("./pages/OrderSuccess.tsx"));
+const PolicyPage = lazy(() => import("./pages/PolicyPage.tsx"));
+const WishlistPage = lazy(() => import("./pages/Wishlist.tsx"));
+const ProductDetailsPage = lazy(() => import("./pages/ProductDetailsPage.tsx"));
+const InstallmentsPage = lazy(() => import("./pages/Installments.tsx"));
+const RepairPage = lazy(() => import("./pages/Repair.tsx"));
+const RepairTrackPage = lazy(() => import("./pages/RepairTrack.tsx"));
+const WarrantyPage = lazy(() => import("./pages/Warranty.tsx"));
+const NotFound = lazy(() => import("./pages/NotFound.tsx"));
+
+// Private admin area (separate from the public customer site)
+const AdminLayout = lazy(() => import("./pages/admin/AdminLayout.tsx"));
+const AdminOverview = lazy(() => import("./pages/admin/AdminOverview.tsx"));
+const AdminProducts = lazy(() => import("./pages/admin/AdminProducts.tsx"));
+const AdminOrders = lazy(() => import("./pages/admin/AdminOrders.tsx"));
+const AdminCustomers = lazy(() => import("./pages/admin/AdminCustomers.tsx"));
+const AdminInquiries = lazy(() => import("./pages/admin/AdminInquiries.tsx"));
+const AdminCoupons = lazy(() => import("./pages/admin/AdminCoupons.tsx"));
+const AdminInstallments = lazy(() => import("./pages/admin/AdminInstallments.tsx"));
+const AdminRepairs = lazy(() => import("./pages/admin/AdminRepairs.tsx"));
+const AdminWarranties = lazy(() => import("./pages/admin/AdminWarranties.tsx"));
+const AdminCms = lazy(() => import("./pages/admin/AdminCms.tsx"));
+const AdminSettings = lazy(() => import("./pages/admin/AdminSettings.tsx"));
+const AdminEmployees = lazy(() => import("./pages/admin/AdminEmployees.tsx"));
+
+// Simple brand loading fallback for route transitions
+function RouteLoading() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-white">
+      <div className="flex flex-col items-center gap-4">
+        <img
+          src="/logo.png"
+          alt="شعار تل بغداد"
+          className="h-20 w-20 animate-pulse rounded-full object-contain shadow-soft ring-1 ring-gold/40"
+        />
+        <div className="h-1.5 w-28 animate-pulse overflow-hidden rounded-full bg-brand-grad" />
+      </div>
+    </div>
+  );
+}
+
+/** Silent error boundary — if VlyToolbar crashes it renders nothing instead of
+ *  crashing the whole app (e.g. hook errors in WebContainer environment). */
+class ToolbarErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidCatch(err: Error) {
+    console.warn("[VlyToolbar] Caught error, toolbar disabled:", err.message);
+  }
+  render() {
+    return this.state.hasError ? null : this.props.children;
+  }
+}
+
+/** Hard guard so runtime errors never leave the preview as a blank page. */
+class RootErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean; message: string; stack: string }
+> {
+  state = { hasError: false, message: "", stack: "" };
+  static getDerivedStateFromError(error: Error) {
+    return {
+      hasError: true,
+      message: error.message || "Unknown runtime error",
+      stack: error.stack || "",
+    };
+  }
+  componentDidCatch(err: Error) {
+    console.error("[WebContainer preview] Root crash:", err);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-background text-foreground p-6">
+          <div className="max-w-lg text-center">
+            <p className="text-sm font-semibold">Preview runtime error</p>
+            <p className="mt-2 text-xs text-muted-foreground break-words">
+              {this.state.message}
+            </p>
+            {this.state.stack && (
+              <pre className="mt-3 text-left text-[10px] leading-4 text-muted-foreground/80 max-h-40 overflow-auto rounded border border-border/60 p-2">
+                {this.state.stack}
+              </pre>
+            )}
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string);
+
+/** Warm the most common lazy chunks right after first paint so navigating to
+ *  the auth page, the customer dashboard or the admin area feels instant. */
+function PrefetchChunks() {
+  useEffect(() => {
+    const idle =
+      (window as {
+        requestIdleCallback?: (cb: () => void, opts?: unknown) => number;
+      }).requestIdleCallback ??
+      ((cb: () => void) => window.setTimeout(cb, 400) as unknown as number);
+    const timer = idle(() => {
+      void import("./pages/Auth.tsx");
+      void import("./pages/Dashboard.tsx");
+      void import("./pages/admin/AdminLayout.tsx");
+    });
+    return () => {
+      if (typeof timer === "number") window.clearTimeout(timer);
+    };
+  }, []);
+  return null;
+}
+
+function RouteSyncer() {
+  const location = useLocation();
+  useEffect(() => {
+    window.parent.postMessage(
+      { type: "iframe-route-change", path: location.pathname },
+      "*",
+    );
+  }, [location.pathname]);
+
+  useEffect(() => {
+    function handleMessage(event: MessageEvent) {
+      if (event.data?.type === "navigate") {
+        if (event.data.direction === "back") window.history.back();
+        if (event.data.direction === "forward") window.history.forward();
+      }
+    }
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, []);
+
+  return null;
+}
+
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <RootErrorBoundary>
+      <ToolbarErrorBoundary>
+        <VlyToolbar />
+      </ToolbarErrorBoundary>
+      <ConvexAuthProvider client={convex}>
+        <BrowserRouter>
+          <RouteSyncer />
+          <PrefetchChunks />
+          <Suspense fallback={<RouteLoading />}>
+            <Routes>
+              <Route path="/" element={<Landing />} />
+              <Route path="/checkout" element={<Checkout />} />
+              <Route
+                path="/order-success/:orderNumber"
+                element={<OrderSuccess />}
+              />
+              <Route path="/policy/:policyKey" element={<PolicyPage />} />
+              <Route
+                path="/auth"
+                element={<AuthPage redirectAfterAuth="/dashboard" />}
+              />
+              <Route
+                path="/wishlist"
+                element={
+                  <RequireAuth>
+                    <WishlistPage />
+                  </RequireAuth>
+                }
+              />
+              <Route path="/product/:id" element={<ProductDetailsPage />} />
+              <Route path="/installments" element={<InstallmentsPage />} />
+              <Route path="/repair" element={<RepairPage />} />
+              <Route path="/repair-track" element={<RepairTrackPage />} />
+              <Route path="/warranty" element={<WarrantyPage />} />
+              <Route
+                path="/dashboard"
+                element={
+                  <RequireAuth>
+                    <Dashboard />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/admin"
+                element={
+                  <RequireAdmin>
+                    <AdminLayout />
+                  </RequireAdmin>
+                }
+              >
+                <Route index element={<AdminOverview />} />
+                <Route
+                  path="products"
+                  element={
+                    <RequireSection section="products">
+                      <AdminProducts />
+                    </RequireSection>
+                  }
+                />
+                <Route
+                  path="orders"
+                  element={
+                    <RequireSection section="orders">
+                      <AdminOrders />
+                    </RequireSection>
+                  }
+                />
+                <Route
+                  path="installments"
+                  element={
+                    <RequireSection section="installments">
+                      <AdminInstallments />
+                    </RequireSection>
+                  }
+                />
+                <Route
+                  path="repairs"
+                  element={
+                    <RequireSection section="repairs">
+                      <AdminRepairs />
+                    </RequireSection>
+                  }
+                />
+                <Route
+                  path="warranties"
+                  element={
+                    <RequireSection section="warranties">
+                      <AdminWarranties />
+                    </RequireSection>
+                  }
+                />
+                <Route
+                  path="customers"
+                  element={
+                    <RequireSection section="customers">
+                      <AdminCustomers />
+                    </RequireSection>
+                  }
+                />
+                <Route
+                  path="inquiries"
+                  element={
+                    <RequireSection section="inquiries">
+                      <AdminInquiries />
+                    </RequireSection>
+                  }
+                />
+                <Route
+                  path="coupons"
+                  element={
+                    <RequireSection section="coupons">
+                      <AdminCoupons />
+                    </RequireSection>
+                  }
+                />
+                <Route
+                  path="cms"
+                  element={
+                    <RequireSection section="cms">
+                      <AdminCms />
+                    </RequireSection>
+                  }
+                />
+                <Route
+                  path="employees"
+                  element={
+                    <RequireSection section="employees">
+                      <AdminEmployees />
+                    </RequireSection>
+                  }
+                />
+                <Route
+                  path="settings"
+                  element={
+                    <RequireSection section="settings">
+                      <AdminSettings />
+                    </RequireSection>
+                  }
+                />
+              </Route>
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+        <Toaster />
+      </ConvexAuthProvider>
+    </RootErrorBoundary>
+  </StrictMode>,
+);
