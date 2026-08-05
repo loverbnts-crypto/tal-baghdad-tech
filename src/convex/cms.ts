@@ -99,53 +99,100 @@ async function cleanupRemovedImages(
 }
 
 /* ------------------------------------------------------------------ */
+/*  Safety helpers for the public queries                              */
+/* ------------------------------------------------------------------ */
+
+/** Fresh copy of the built-in defaults — never a shared mutable object. */
+function cloneDefaults(): CmsContent {
+  return JSON.parse(JSON.stringify(CMS_DEFAULTS)) as CmsContent;
+}
+
+/** Strip browser-local `blob:` URLs from any CMS value. A blob URL only
+ *  exists inside the browser tab that created it — it can never be served
+ *  to other visitors, so it must never reach the public site or the DB. */
+function sanitizeBlobUrls(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sanitizeBlobUrls);
+  if (value && typeof value === "object") {
+    const obj = value as Record<string, unknown>;
+    const out: Record<string, unknown> = {};
+    for (const [k, val] of Object.entries(obj)) {
+      out[k] =
+        typeof val === "string" && val.startsWith("blob:")
+          ? ""
+          : sanitizeBlobUrls(val);
+    }
+    return out;
+  }
+  return value;
+}
+
+/* ------------------------------------------------------------------ */
 /*  Public queries (no auth — the customer website reads these)        */
 /* ------------------------------------------------------------------ */
 
 /** Every editable section, stored values merged over the defaults. The
  *  public site subscribes to this single query, so admin edits appear
- *  instantly and reactively. */
+ *  instantly and reactively.
+ *
+ *  NEVER throws: if the cmsContent table is missing or empty (fresh
+ *  deployment, wiped database, …) the built-in defaults are returned, so
+ *  the homepage always renders. Stored blob: URLs are scrubbed on read. */
 export const publicContent = query({
   args: {},
   handler: async (ctx): Promise<CmsContent> => {
-    const docs = await ctx.db.query("cmsContent").collect();
-    const stored = new Map(docs.map((d) => [d.key, d.value]));
-    const out = { ...CMS_DEFAULTS } as Record<string, unknown>;
-    for (const key of CMS_SECTION_KEYS) {
-      const value = stored.get(key);
-      if (value !== undefined) out[key] = value;
+    try {
+      const docs = await ctx.db.query("cmsContent").collect();
+      const stored = new Map(
+        docs.map((d) => [d.key, sanitizeBlobUrls(d.value)]),
+      );
+      const out = cloneDefaults() as unknown as Record<string, unknown>;
+      for (const key of CMS_SECTION_KEYS) {
+        const value = stored.get(key);
+        if (value !== undefined) out[key] = value;
+      }
+      return out as unknown as CmsContent;
+    } catch {
+      return cloneDefaults();
     }
-    return out as unknown as CmsContent;
   },
 });
 
 /** Homepage banners that are active AND inside their scheduling window,
- *  sorted by display order. */
+ *  sorted by display order. Safe fallback: an empty list. */
 export const publicBanners = query({
   args: {},
   handler: async (ctx) => {
-    const now = Date.now();
-    const all = await ctx.db.query("cmsBanners").collect();
-    return all
-      .filter(
-        (b) =>
-          b.active &&
-          (!b.startAt || now >= b.startAt) &&
-          (!b.endAt || now <= b.endAt),
-      )
-      .sort((a, b) => a.order - b.order);
+    try {
+      const now = Date.now();
+      const all = await ctx.db.query("cmsBanners").collect();
+      return all
+        .filter(
+          (b) =>
+            b.active &&
+            (!b.startAt || now >= b.startAt) &&
+            (!b.endAt || now <= b.endAt),
+        )
+        .sort((a, b) => a.order - b.order);
+    } catch {
+      return [];
+    }
   },
 });
 
-/** A single policy page (privacy / terms / return / shipping). */
+/** A single policy page (privacy / terms / return / shipping). Safe
+ *  fallback: the built-in default text for the requested key. */
 export const publicPolicy = query({
   args: { key: v.string() },
   handler: async (ctx, { key }) => {
-    const doc = await ctx.db
-      .query("cmsPolicies")
-      .withIndex("by_key", (q) => q.eq("key", key))
-      .first();
-    if (doc) return doc;
+    try {
+      const doc = await ctx.db
+        .query("cmsPolicies")
+        .withIndex("by_key", (q) => q.eq("key", key))
+        .first();
+      if (doc) return doc;
+    } catch {
+      // fall through to the built-in default below
+    }
     const meta = POLICY_META[key as PolicyKey];
     return {
       key,
@@ -156,44 +203,50 @@ export const publicPolicy = query({
 });
 
 /** Rails for the homepage: newest, best sellers and offers, derived from
- *  real order + product data (cancelled orders excluded). */
+ *  real order + product data (cancelled orders excluded). Safe fallback:
+ *  three empty rails. */
 export const publicRails = query({
   args: {},
   handler: async (ctx) => {
-    const products = await ctx.db.query("products").take(500);
-    const available = products.filter((p) => p.isAvailable !== false);
+    const empty = { newest: [], bestSellers: [], offers: [] };
+    try {
+      const products = await ctx.db.query("products").take(500);
+      const available = products.filter((p) => p.isAvailable !== false);
 
-    const newest = [...available]
-      .sort((a, b) => b._creationTime - a._creationTime)
-      .slice(0, 4);
+      const newest = [...available]
+        .sort((a, b) => b._creationTime - a._creationTime)
+        .slice(0, 4);
 
-    const offers = available
-      .filter((p) => (p.oldPrice ?? 0) > p.price)
-      .sort(
-        (a, b) =>
-          (b.oldPrice ?? b.price) - b.price - ((a.oldPrice ?? a.price) - a.price),
-      )
-      .slice(0, 4);
+      const offers = available
+        .filter((p) => (p.oldPrice ?? 0) > p.price)
+        .sort(
+          (a, b) =>
+            (b.oldPrice ?? b.price) - b.price - ((a.oldPrice ?? a.price) - a.price),
+        )
+        .slice(0, 4);
 
-    const sold = new Map<string, number>();
-    // Only the most recent orders are scanned — plenty to rank best sellers
-    // while keeping the landing-page query cheap as the store grows.
-    const orders = await ctx.db.query("orders").order("desc").take(300);
-    for (const order of orders) {
-      if (order.status === "cancelled") continue;
-      for (const item of order.items) {
-        sold.set(item.productId, (sold.get(item.productId) ?? 0) + item.quantity);
+      const sold = new Map<string, number>();
+      // Only the most recent orders are scanned — plenty to rank best sellers
+      // while keeping the landing-page query cheap as the store grows.
+      const orders = await ctx.db.query("orders").order("desc").take(300);
+      for (const order of orders) {
+        if (order.status === "cancelled") continue;
+        for (const item of order.items) {
+          sold.set(item.productId, (sold.get(item.productId) ?? 0) + item.quantity);
+        }
       }
-    }
-    let bestSellers = [...available]
-      .sort((a, b) => (sold.get(b._id) ?? 0) - (sold.get(a._id) ?? 0))
-      .slice(0, 4);
-    // Fallback when there is no sales data yet: newest products.
-    if (bestSellers.every((p) => (sold.get(p._id) ?? 0) === 0)) {
-      bestSellers = newest;
-    }
+      let bestSellers = [...available]
+        .sort((a, b) => (sold.get(b._id) ?? 0) - (sold.get(a._id) ?? 0))
+        .slice(0, 4);
+      // Fallback when there is no sales data yet: newest products.
+      if (bestSellers.every((p) => (sold.get(p._id) ?? 0) === 0)) {
+        bestSellers = newest;
+      }
 
-    return { newest, bestSellers, offers };
+      return { newest, bestSellers, offers };
+    } catch {
+      return empty;
+    }
   },
 });
 
@@ -243,7 +296,8 @@ export const generateUploadUrl = mutation({
 });
 
 /** Save (upsert) one editable website section. The whole section value is
- *  replaced, images resolved, and orphaned storage files cleaned up. */
+ *  replaced, images resolved, blob: URLs discarded, and orphaned storage
+ *  files cleaned up. */
 export const updateSection = mutation({
   args: { key: v.string(), value: v.any() },
   handler: async (ctx, { key, value }) => {
@@ -255,7 +309,7 @@ export const updateSection = mutation({
       .query("cmsContent")
       .withIndex("by_key", (q) => q.eq("key", key))
       .first();
-    const nextValue = await resolveImageRefs(ctx, value);
+    const nextValue = await resolveImageRefs(ctx, sanitizeBlobUrls(value));
     if (existing) {
       await cleanupRemovedImages(ctx, existing.value, nextValue);
       await ctx.db.patch(existing._id, {
