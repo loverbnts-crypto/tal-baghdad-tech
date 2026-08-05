@@ -17,6 +17,7 @@ import type * as cmsDefaults from "../cmsDefaults.js";
 import type * as coupons from "../coupons.js";
 import type * as customers from "../customers.js";
 import type * as employees from "../employees.js";
+import type * as githubSync from "../githubSync.js";
 import type * as http from "../http.js";
 import type * as inquiries from "../inquiries.js";
 import type * as installments from "../installments.js";
@@ -44,6 +45,7 @@ declare const fullApi: ApiFromModules<{
   coupons: typeof coupons;
   customers: typeof customers;
   employees: typeof employees;
+  githubSync: typeof githubSync;
   http: typeof http;
   inquiries: typeof inquiries;
   installments: typeof installments;
