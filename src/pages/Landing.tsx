@@ -24,6 +24,7 @@ import BrandGridSection, {
   LAPTOP_BRANDS,
   PHONE_BRANDS,
 } from "@/components/store/BrandGridSection";
+import RelatedProductSlider from "@/components/store/RelatedProductSlider";
 import Testimonials from "@/components/store/Testimonials";
 import WhyUs from "@/components/store/WhyUs";
 
@@ -68,7 +69,7 @@ export default function Landing() {
   // ONLY two product areas on the homepage: Phones + Computers (حاسبات).
   // Both use the exact same section layout; their configs (visibility,
   // title, count, brands, picks) come from لوحة التحكم via the typed
-  // `storeSections` table.
+  // `storeSections` table. Each section is followed by a related slider.
   const phonesCfg = storeSections.find((c) => c.key === "phones");
   const laptopsCfg = storeSections.find((c) => c.key === "laptops");
 
@@ -92,32 +93,50 @@ export default function Landing() {
               <Categories />
 
               {/* Phones — identical to the Computers section, with phone
-                  brands derived dynamically from the database */}
-              {phonesCfg && (
-                <BrandGridSection
-                  config={phonesCfg}
-                  rule={SECTION_RULES.phones}
-                  icon="📱"
-                  defaultTitle="الهواتف"
-                  defaultSubtitle="أحدث الموديلات من أشهر الماركات العالمية — أصلية 100% مع ضمان رسمي"
-                  preferredBrands={PHONE_BRANDS}
-                  emptyIcon={Smartphone}
-                  tone="mist"
-                />
+                  brands derived dynamically from the database, followed by
+                  the related phones slider */}
+              {phonesCfg?.enabled && (
+                <>
+                  <BrandGridSection
+                    config={phonesCfg}
+                    rule={SECTION_RULES.phones}
+                    icon="📱"
+                    defaultTitle="الهواتف"
+                    defaultSubtitle="أحدث الموديلات من أشهر الماركات العالمية — أصلية 100% مع ضمان رسمي"
+                    preferredBrands={PHONE_BRANDS}
+                    emptyIcon={Smartphone}
+                    tone="mist"
+                  />
+                  <RelatedProductSlider
+                    rule={SECTION_RULES.phones}
+                    icon="📱"
+                    title="أحدث الهواتف"
+                    count={12}
+                  />
+                </>
               )}
 
-              {/* Computers — centered title + brand chips + one grid */}
-              {laptopsCfg && (
-                <BrandGridSection
-                  config={laptopsCfg}
-                  rule={SECTION_RULES.laptops}
-                  icon="💻"
-                  defaultTitle="حاسبات"
-                  defaultSubtitle="أحدث الأجهزة من أبرز الشركات العالمية — أداء احترافي وضمان رسمي"
-                  preferredBrands={LAPTOP_BRANDS}
-                  emptyIcon={Laptop}
-                  tone="mist"
-                />
+              {/* Computers — centered title + brand chips + one grid,
+                  followed by the related computers slider */}
+              {laptopsCfg?.enabled && (
+                <>
+                  <BrandGridSection
+                    config={laptopsCfg}
+                    rule={SECTION_RULES.laptops}
+                    icon="💻"
+                    defaultTitle="حاسبات"
+                    defaultSubtitle="أحدث الأجهزة من أبرز الشركات العالمية — أداء احترافي وضمان رسمي"
+                    preferredBrands={LAPTOP_BRANDS}
+                    emptyIcon={Laptop}
+                    tone="mist"
+                  />
+                  <RelatedProductSlider
+                    rule={SECTION_RULES.laptops}
+                    icon="💻"
+                    title="أحدث الحاسبات"
+                    count={12}
+                  />
+                </>
               )}
 
               <Installments />

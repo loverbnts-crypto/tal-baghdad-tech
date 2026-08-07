@@ -129,14 +129,17 @@ function productBadge(product: StoreProduct): PremiumBadge {
 /*  Compact product card                                               */
 /* ------------------------------------------------------------------ */
 
-function ProductCard({
+/** The premium product card used by the grid and the related sliders.
+ *  The compare button only renders when a compare handler is provided
+ *  (the grid wires it to the compare tray; sliders omit it). */
+export function ProductCard({
   product,
   isComparing,
   onToggleCompare,
 }: {
   product: StoreProduct;
   isComparing: boolean;
-  onToggleCompare: (p: StoreProduct) => void;
+  onToggleCompare?: (p: StoreProduct) => void;
 }) {
   const { addToCart, openCart } = useCart();
   const { isInWishlist, toggle: toggleWishlist } = useWishlist();
@@ -165,7 +168,7 @@ function ProductCard({
 
   const handleCompare = (e: MouseEvent) => {
     e.stopPropagation();
-    onToggleCompare(product);
+    onToggleCompare?.(product);
   };
 
   const handleHeart = (e: MouseEvent) => {
@@ -276,7 +279,7 @@ function ProductCard({
           )}
         </div>
 
-        {/* Actions: add to cart / compare / details */}
+        {/* Actions: add to cart / compare (optional) / details */}
         <div className="mt-3 flex gap-1.5">
           <button
             type="button"
@@ -293,20 +296,22 @@ function ProductCard({
             <ShoppingCart className="size-3.5" />
             {outOfStock ? "غير متوفر" : "أضف للسلة"}
           </button>
-          <button
-            type="button"
-            onClick={handleCompare}
-            aria-label={isComparing ? "إزالة من المقارنة" : "أضف إلى المقارنة"}
-            aria-pressed={isComparing}
-            className={cn(
-              "flex size-9 shrink-0 items-center justify-center rounded-full border transition-all hover:scale-105 active:scale-90",
-              isComparing
-                ? "border-gold/50 bg-gold/15 text-gold-deep"
-                : "border-ink/10 bg-white text-ink/60 hover:border-gold/50 hover:text-gold-deep",
-            )}
-          >
-            <Scale className="size-3.5" />
-          </button>
+          {onToggleCompare && (
+            <button
+              type="button"
+              onClick={handleCompare}
+              aria-label={isComparing ? "إزالة من المقارنة" : "أضف إلى المقارنة"}
+              aria-pressed={isComparing}
+              className={cn(
+                "flex size-9 shrink-0 items-center justify-center rounded-full border transition-all hover:scale-105 active:scale-90",
+                isComparing
+                  ? "border-gold/50 bg-gold/15 text-gold-deep"
+                  : "border-ink/10 bg-white text-ink/60 hover:border-gold/50 hover:text-gold-deep",
+              )}
+            >
+              <Scale className="size-3.5" />
+            </button>
+          )}
           <button
             type="button"
             onClick={(e) => {
@@ -324,7 +329,7 @@ function ProductCard({
   );
 }
 
-function ProductCardSkeleton() {
+export function ProductCardSkeleton() {
   return (
     <div className="animate-pulse overflow-hidden rounded-2xl border border-ink/5 bg-white shadow-soft">
       <div className="aspect-square w-full bg-gradient-to-br from-[#f6f2f2] to-[#fafafa]" />
