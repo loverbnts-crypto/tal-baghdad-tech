@@ -130,19 +130,34 @@ const convex = new ConvexReactClient(
 );
 
 /** Warm the most common lazy chunks right after first paint so navigating to
- *  the auth page, the customer dashboard or the admin area feels instant. */
+ *  the auth page, the customer dashboard or the admin area feels instant.
+ *
+ *  Warming is strictly best-effort: if the dev server is mid-recompile when
+ *  the prefetch fires, a chunk can fail to fetch. Each failure is swallowed
+ *  (Promise.allSettled — never an unhandled rejection or Vite build error)
+ *  and retried once after the server settles. The router's lazy() still loads
+ *  the same chunks on demand when the user actually navigates there, so the
+ *  prefetch is a pure speed optimization that can never break the build. */
 function PrefetchChunks() {
   useEffect(() => {
+    const targets = () => [
+      import("./pages/Auth.tsx"),
+      import("./pages/Dashboard.tsx"),
+      import("./pages/admin/AdminLayout.tsx"),
+    ];
+    const warm = (retry: boolean) => {
+      void Promise.allSettled(targets()).then((results) => {
+        if (retry && results.some((r) => r.status === "rejected")) {
+          window.setTimeout(() => warm(false), 2500);
+        }
+      });
+    };
     const idle =
       (window as {
         requestIdleCallback?: (cb: () => void, opts?: unknown) => number;
       }).requestIdleCallback ??
       ((cb: () => void) => window.setTimeout(cb, 400) as unknown as number);
-    const timer = idle(() => {
-      void import("./pages/Auth.tsx");
-      void import("./pages/Dashboard.tsx");
-      void import("./pages/admin/AdminLayout.tsx");
-    });
+    const timer = idle(() => warm(true));
     return () => {
       if (typeof timer === "number") window.clearTimeout(timer);
     };
