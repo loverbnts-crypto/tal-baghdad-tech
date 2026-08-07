@@ -65,9 +65,10 @@ export default function Landing() {
     [storeSectionsData],
   );
 
-  // ONLY two product areas on the homepage: Phones + Laptops.
-  // Their configs (visibility, title, count, brands, picks) still come
-  // from لوحة التحكم via the typed `storeSections` table.
+  // ONLY two product areas on the homepage: Phones + Computers (حاسبات).
+  // Both use the exact same section layout; their configs (visibility,
+  // title, count, brands, picks) come from لوحة التحكم via the typed
+  // `storeSections` table.
   const phonesCfg = storeSections.find((c) => c.key === "phones");
   const laptopsCfg = storeSections.find((c) => c.key === "laptops");
 
@@ -90,7 +91,8 @@ export default function Landing() {
               {/* Category tiles — fixed premium-store block */}
               <Categories />
 
-              {/* Phones — centered title + brand chips + one grid */}
+              {/* Phones — identical to the Computers section, with phone
+                  brands derived dynamically from the database */}
               {phonesCfg && (
                 <BrandGridSection
                   config={phonesCfg}
@@ -98,18 +100,19 @@ export default function Landing() {
                   icon="📱"
                   defaultTitle="الهواتف"
                   defaultSubtitle="أحدث الموديلات من أشهر الماركات العالمية — أصلية 100% مع ضمان رسمي"
-                  staticBrands={PHONE_BRANDS}
+                  preferredBrands={PHONE_BRANDS}
                   emptyIcon={Smartphone}
+                  tone="mist"
                 />
               )}
 
-              {/* Laptops — centered title + brand chips + one grid */}
+              {/* Computers — centered title + brand chips + one grid */}
               {laptopsCfg && (
                 <BrandGridSection
                   config={laptopsCfg}
                   rule={SECTION_RULES.laptops}
                   icon="💻"
-                  defaultTitle="اللابتوبات"
+                  defaultTitle="حاسبات"
                   defaultSubtitle="أحدث الأجهزة من أبرز الشركات العالمية — أداء احترافي وضمان رسمي"
                   preferredBrands={LAPTOP_BRANDS}
                   emptyIcon={Laptop}
