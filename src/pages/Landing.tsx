@@ -10,23 +10,20 @@ import {
 import { WishlistProvider } from "@/lib/wishlist";
 import { useQuery } from "convex/react";
 import { motion } from "framer-motion";
+import { Laptop, Smartphone } from "lucide-react";
 import { useEffect, useMemo } from "react";
-import BrandMarquee from "@/components/store/BrandMarquee";
 import CartDrawer from "@/components/store/CartDrawer";
 import Categories from "@/components/store/Categories";
 import Contact from "@/components/store/Contact";
-import FeaturedProducts from "@/components/store/FeaturedProducts";
 import FloatingWhatsApp from "@/components/store/FloatingWhatsApp";
 import Footer from "@/components/store/Footer";
 import HeroSlider from "@/components/store/HeroSlider";
 import Installments from "@/components/store/Installments";
 import Navbar from "@/components/store/Navbar";
-import { OffersSection } from "@/components/store/OffersSection";
-import PhonesSection from "@/components/store/PhonesSection";
-import RepairServices from "@/components/store/RepairServices";
-import { BestSellersRail, NewArrivalsRail } from "@/components/store/SmartRails";
-import StatsBand from "@/components/store/StatsBand";
-import { ProductRail, StoreGridSection } from "@/components/store/StoreSection";
+import BrandGridSection, {
+  LAPTOP_BRANDS,
+  PHONE_BRANDS,
+} from "@/components/store/BrandGridSection";
 import Testimonials from "@/components/store/Testimonials";
 import WhyUs from "@/components/store/WhyUs";
 
@@ -58,64 +55,6 @@ function useSeo(seo: CmsSeo) {
   }, [seo]);
 }
 
-/** Render one store section according to its kind (grid / rail / banner). */
-function StoreSectionRenderer({ config }: { config: StoreSectionConfig }) {
-  const rule = SECTION_RULES[config.key];
-  switch (rule.kind) {
-    case "grid":
-      // Phones get their own premium section (brands filter + compact cards
-      // + compare). The Latest Phones rail still follows right underneath.
-      if (config.key === "phones") {
-        return (
-          <>
-            <PhonesSection config={config} rule={rule} />
-            <ProductRail
-              config={{
-                ...config,
-                eyebrow: "وصل حديثاً",
-                title: "أحدث الهواتف",
-                railCount: 10,
-              }}
-              rule={rule}
-              tone="mist"
-            />
-          </>
-        );
-      }
-      return <StoreGridSection config={config} rule={rule} />;
-    case "rail":
-      return <ProductRail key={config.key} config={config} rule={rule} />;
-    case "banner":
-      return <OffersSection key={config.key} config={config} rule={rule} />;
-    default:
-      return null;
-  }
-}
-
-/** The three legacy CMS sections — rendered in their admin order. */
-function LegacySections() {
-  const content = useQuery(api.cms.publicContent);
-  const sections =
-    content?.homeSections?.sections ?? CMS_DEFAULTS.homeSections.sections;
-  return (
-    <>
-      {sections.map((section) => {
-        if (!section.enabled) return null;
-        switch (section.key) {
-          case "featured":
-            return <FeaturedProducts key={section.key} />;
-          case "newProducts":
-            return <NewArrivalsRail key={section.key} />;
-          case "bestSellers":
-            return <BestSellersRail key={section.key} />;
-          default:
-            return null;
-        }
-      })}
-    </>
-  );
-}
-
 export default function Landing() {
   const content = useQuery(api.cms.publicContent);
   const seo = content?.seo ?? CMS_DEFAULTS.seo;
@@ -125,6 +64,12 @@ export default function Landing() {
     () => mergeStoreConfigs((storeSectionsData ?? []) as StoreSectionConfig[]),
     [storeSectionsData],
   );
+
+  // ONLY two product areas on the homepage: Phones + Laptops.
+  // Their configs (visibility, title, count, brands, picks) still come
+  // from لوحة التحكم via the typed `storeSections` table.
+  const phonesCfg = storeSections.find((c) => c.key === "phones");
+  const laptopsCfg = storeSections.find((c) => c.key === "laptops");
 
   useSeo(seo as CmsSeo);
 
@@ -141,23 +86,38 @@ export default function Landing() {
             <Navbar />
             <main>
               <HeroSlider />
-              <StatsBand />
-              <BrandMarquee />
 
               {/* Category tiles — fixed premium-store block */}
               <Categories />
 
-              {/* The real store — admin-managed sections (order, visibility,
-                  titles, brands, counts and product picks from لوحة التحكم) */}
-              {storeSections.map((cfg) => (
-                <StoreSectionRenderer key={cfg.key} config={cfg} />
-              ))}
+              {/* Phones — centered title + brand chips + one grid */}
+              {phonesCfg && (
+                <BrandGridSection
+                  config={phonesCfg}
+                  rule={SECTION_RULES.phones}
+                  icon="📱"
+                  defaultTitle="الهواتف"
+                  defaultSubtitle="أحدث الموديلات من أشهر الماركات العالمية — أصلية 100% مع ضمان رسمي"
+                  staticBrands={PHONE_BRANDS}
+                  emptyIcon={Smartphone}
+                />
+              )}
 
-              {/* Legacy CMS sections (featured / new / best sellers) */}
-              <LegacySections />
+              {/* Laptops — centered title + brand chips + one grid */}
+              {laptopsCfg && (
+                <BrandGridSection
+                  config={laptopsCfg}
+                  rule={SECTION_RULES.laptops}
+                  icon="💻"
+                  defaultTitle="اللابتوبات"
+                  defaultSubtitle="أحدث الأجهزة من أبرز الشركات العالمية — أداء احترافي وضمان رسمي"
+                  preferredBrands={LAPTOP_BRANDS}
+                  emptyIcon={Laptop}
+                  tone="mist"
+                />
+              )}
 
               <Installments />
-              <RepairServices />
               <WhyUs />
               <Testimonials />
               <Contact />
