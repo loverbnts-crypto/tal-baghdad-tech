@@ -39,13 +39,13 @@ export default function FeaturedProducts() {
     <section id="products" className="bg-white py-24 sm:py-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
-          eyebrow="منتجات مميزة"
+          eyebrow="الأكثر طلباً"
           title={
             <>
-              اختيارات <span className="text-brand-grad">لا تُضاهى</span>
+              منتجات <span className="text-brand-gold-grad">مميزة</span>
             </>
           }
-          subtitle="أحدث الأجهزة الأصلية من الماركات العالمية، متوفرة الآن بأسعار تنافسية وضمان رسمي."
+          subtitle="تشكيلة منتقاة من أحدث الأجهزة الأصلية من الماركات العالمية — بضمان رسمي وأفضل الأسعار في السوق."
         />
 
         {/* Filter tabs — driven by the categories in the database */}

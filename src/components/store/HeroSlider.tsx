@@ -16,7 +16,14 @@ import {
   Truck,
   Zap,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactElement,
+  type TouchEvent,
+} from "react";
 import { Link } from "react-router";
 import { cn } from "@/lib/utils";
 
@@ -109,7 +116,7 @@ const TRUST = [
   { icon: Truck, label: "شحن لجميع المحافظات" },
 ];
 
-const EASE = [0.22, 1, 0.36, 1] as const;
+const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 const slideVariants = {
   enter: (d: number) => ({ opacity: 0, x: d * 64, scale: 0.995 }),
@@ -249,7 +256,7 @@ function TruckVisual() {
   );
 }
 
-const VISUALS: Record<VisualKey, () => React.JSX.Element> = {
+const VISUALS: Record<VisualKey, () => ReactElement> = {
   phones: PhoneVisual,
   laptops: LaptopVisual,
   installments: CardVisual,
@@ -267,16 +274,9 @@ export default function HeroSlider() {
   const [paused, setPaused] = useState(false);
   const touchX = useRef<number | null>(null);
 
-  const count = SLIDES.length;
-
   const paginate = useCallback((d: number) => {
     setDirection(d);
     setIndex((i) => (i + d + SLIDES.length) % SLIDES.length);
-  }, []);
-
-  const goTo = useCallback((i: number) => {
-    setDirection(i > indexRef.current ? 1 : -1);
-    setIndex(i);
   }, []);
 
   /* Keep a ref of the current index so goTo can compute direction. */
@@ -285,6 +285,11 @@ export default function HeroSlider() {
     indexRef.current = index;
   }, [index]);
 
+  const goTo = useCallback((i: number) => {
+    setDirection(i > indexRef.current ? 1 : -1);
+    setIndex(i);
+  }, []);
+
   /* Auto-play every 5 seconds; pause on hover. */
   useEffect(() => {
     if (paused) return;
@@ -292,10 +297,10 @@ export default function HeroSlider() {
     return () => clearInterval(timer);
   }, [paused, paginate, index]);
 
-  const onTouchStart = (e: React.TouchEvent) => {
+  const onTouchStart = (e: TouchEvent<HTMLDivElement>) => {
     touchX.current = e.touches[0].clientX;
   };
-  const onTouchEnd = (e: React.TouchEvent) => {
+  const onTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
     if (touchX.current === null) return;
     const dx = e.changedTouches[0].clientX - touchX.current;
     touchX.current = null;
@@ -439,7 +444,7 @@ export default function HeroSlider() {
               aria-label={`الانتقال إلى العرض ${i + 1}`}
               aria-current={i === index}
               className={cn(
-                "h-2 rounded-full transition-all duration-400",
+                "h-2 rounded-full transition-all duration-300",
                 i === index
                   ? "w-8 bg-gold shadow-gold"
                   : "w-2 bg-white/45 hover:bg-white/80",

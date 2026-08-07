@@ -13,16 +13,10 @@ import Contact from "@/components/store/Contact";
 import FeaturedProducts from "@/components/store/FeaturedProducts";
 import FloatingWhatsApp from "@/components/store/FloatingWhatsApp";
 import Footer from "@/components/store/Footer";
-import Hero from "@/components/store/Hero";
-import HomeBanners from "@/components/store/HomeBanners";
+import HeroSlider from "@/components/store/HeroSlider";
 import Installments from "@/components/store/Installments";
 import Navbar from "@/components/store/Navbar";
 import RepairServices from "@/components/store/RepairServices";
-import {
-  BestSellersRail,
-  NewArrivalsRail,
-  OffersRail,
-} from "@/components/store/SmartRails";
 import StatsBand from "@/components/store/StatsBand";
 import Testimonials from "@/components/store/Testimonials";
 import WhyUs from "@/components/store/WhyUs";
@@ -75,12 +69,13 @@ export default function Landing() {
           >
             <Navbar />
             <main>
-              <Hero />
-              <HomeBanners />
+              <HeroSlider />
               <StatsBand />
               <BrandMarquee />
 
-              {/* CMS-managed homepage sections — order + visibility from Convex */}
+              {/* CMS-managed homepage sections — order + visibility from Convex.
+                  Only the featured products & categories sections are rendered;
+                  the extra product rails were replaced by one featured section. */}
               {sections.map((section) => {
                 if (!section.enabled) return null;
                 switch (section.key) {
@@ -88,12 +83,6 @@ export default function Landing() {
                     return <FeaturedProducts key={section.key} />;
                   case "categories":
                     return <Categories key={section.key} />;
-                  case "newProducts":
-                    return <NewArrivalsRail key={section.key} />;
-                  case "bestSellers":
-                    return <BestSellersRail key={section.key} />;
-                  case "offers":
-                    return <OffersRail key={section.key} />;
                   default:
                     return null;
                 }
