@@ -69,7 +69,7 @@ export const SECTION_RULES: Record<StoreSectionKey, SectionRule> = {
     match:
       /هاتف|جوال|موبايل|آيفون|ايفون|سامسونج|شاومي|نوكيا|realme|honor|infinix|tecno|poco|oppo|oneplus/i,
     eyebrow: "قسم الهواتف",
-    title: "أحدث الهواتف",
+    title: "الهواتف الذكية",
     brands: ["Apple", "Samsung", "Xiaomi", "Honor", "Realme", "Poco", "Infinix", "Tecno"],
   },
   newArrivals: {

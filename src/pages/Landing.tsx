@@ -62,7 +62,26 @@ function StoreSectionRenderer({ config }: { config: StoreSectionConfig }) {
   const rule = SECTION_RULES[config.key];
   switch (rule.kind) {
     case "grid":
-      return <StoreGridSection key={config.key} config={config} rule={rule} />;
+      return (
+        <>
+          <StoreGridSection config={config} rule={rule} />
+          {/* Latest Phones — a horizontal rail of the newest phones shown
+              directly under the Phones grid. Data-driven, follows the
+              phones section visibility. */}
+          {config.key === "phones" && (
+            <ProductRail
+              config={{
+                ...config,
+                eyebrow: "وصل حديثاً",
+                title: "أحدث الهواتف",
+                railCount: 10,
+              }}
+              rule={rule}
+              tone="mist"
+            />
+          )}
+        </>
+      );
     case "rail":
       return <ProductRail key={config.key} config={config} rule={rule} />;
     case "banner":
