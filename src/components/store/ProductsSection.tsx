@@ -16,13 +16,19 @@ import {
   type SectionRule,
   type StoreSectionConfig,
 } from "@/lib/store-sections";
-import { storeStockStatus, toStoreProduct } from "@/lib/storefront";
+import {
+  PLACEHOLDER_IMAGE,
+  storeStockStatus,
+  toStoreProduct,
+} from "@/lib/storefront";
 import { cn } from "@/lib/utils";
 import { useWishlist } from "@/lib/wishlist";
 import { useQuery } from "convex/react";
 import {
+  ArrowLeft,
   Battery,
   Camera,
+  Check,
   Cpu,
   Eye,
   HardDrive,
@@ -58,9 +64,10 @@ import { toast } from "sonner";
 /*    3. one compact responsive product grid                           */
 /*                                                                     */
 /*  Everything is data-driven from `api.products.publicList` — no       */
-/*  hardcoded products, brands, prices or badges. The admin's          */
-/*  storeSections config controls visibility, title, count, brands     */
-/*  and exact product picks.                                           */
+/*  hardcoded products, brands, prices or badges. By default the       */
+/*  section shows EVERY uploaded product (phones, laptops, accessories,*/
+/*  anything) via the match-all rule, with a dedicated fixed compare   */
+/*  dock and a quick-view modal on the eye button.                     */
 /* ------------------------------------------------------------------ */
 
 /** Tiny keyword → icon map for the four spec lines (icons only, the
@@ -98,10 +105,12 @@ function ProductsCard({
   product,
   isComparing,
   onToggleCompare,
+  onQuickView,
 }: {
   product: StoreProduct;
   isComparing: boolean;
   onToggleCompare?: (p: StoreProduct) => void;
+  onQuickView?: (p: StoreProduct) => void;
 }) {
   const { addToCart, openCart } = useCart();
   const { isInWishlist, toggle: toggleWishlist } = useWishlist();
@@ -151,7 +160,7 @@ function ProductsCard({
           loading="lazy"
           onError={(e) => {
             const img = e.currentTarget;
-            if (img.src !== "/logo.png") img.src = "/logo.png";
+            if (img.src !== PLACEHOLDER_IMAGE) img.src = PLACEHOLDER_IMAGE;
           }}
           className="h-full w-full object-contain p-2.5 transition-transform duration-500 group-hover:scale-[1.04]"
         />
@@ -251,7 +260,7 @@ function ProductsCard({
           )}
         </div>
 
-        {/* Actions: add to cart / compare (optional) / details */}
+        {/* Actions: add to cart / compare / quick view */}
         <div className="mt-2.5 flex gap-1.5">
           <button
             type="button"
@@ -288,9 +297,9 @@ function ProductsCard({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              openDetails();
+              onQuickView?.(product);
             }}
-            aria-label="عرض التفاصيل"
+            aria-label="عرض سريع للمنتج"
             className="flex size-8 shrink-0 items-center justify-center rounded-full border border-ink/10 bg-white text-ink/60 transition-all hover:scale-105 hover:border-brand/40 hover:text-brand active:scale-90"
           >
             <Eye className="size-3.5" />
@@ -318,6 +327,196 @@ function ProductsCardSkeleton() {
         </div>
       </div>
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Quick view modal — the eye button opens real device details        */
+/* ------------------------------------------------------------------ */
+
+function QuickViewDialog({
+  product,
+  onClose,
+}: {
+  product: StoreProduct | null;
+  onClose: () => void;
+}) {
+  const { addToCart, openCart } = useCart();
+  const { isInWishlist, toggle: toggleWishlist } = useWishlist();
+  const navigate = useNavigate();
+  if (!product) return null;
+
+  const status = storeStockStatus(product);
+  const outOfStock = status === "out_of_stock";
+  const badge = productBadge(product);
+  const liked = isInWishlist(product.id);
+  const isUsed = product.condition && product.condition !== "جديد";
+
+  return (
+    <Dialog open={!!product} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-3xl p-0 sm:p-0">
+        <div className="grid gap-0 sm:grid-cols-[1fr_1.1fr]">
+          {/* Image side */}
+          <div className="relative flex items-center justify-center overflow-hidden rounded-t-2xl bg-gradient-to-br from-[#faf7f7] to-white sm:rounded-l-none sm:rounded-r-2xl">
+            <img
+              src={product.image}
+              alt={product.name}
+              onError={(e) => {
+                const img = e.currentTarget;
+                if (img.src !== PLACEHOLDER_IMAGE) img.src = PLACEHOLDER_IMAGE;
+              }}
+              className="aspect-square w-full object-contain p-6"
+            />
+            {badge && (
+              <span
+                className={cn(
+                  "absolute top-3 left-3 rounded-full px-3 py-1 text-[11px] font-black shadow-soft",
+                  badge.className,
+                )}
+              >
+                {badge.label}
+              </span>
+            )}
+            {outOfStock && (
+              <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/70 backdrop-blur-[2px]">
+                <span className="rounded-full bg-brand px-4 py-1.5 text-xs font-bold text-white shadow-brand">
+                  نفذت الكمية
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* Details side */}
+          <div className="flex flex-col p-6 sm:p-8">
+            <DialogHeader className="text-start">
+              <p className="text-[11px] font-bold tracking-wide text-gold-deep">
+                {product.brand || product.category}
+              </p>
+              <DialogTitle className="font-display text-xl font-extrabold leading-snug text-ink sm:text-2xl">
+                {product.name}
+              </DialogTitle>
+            </DialogHeader>
+
+            {/* Category + condition chips */}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <span className="rounded-full bg-brand/10 px-3 py-1 text-[11px] font-bold text-brand-deep">
+                {product.category}
+              </span>
+              {isUsed && (
+                <span className="rounded-full bg-ink/85 px-3 py-1 text-[11px] font-bold text-white">
+                  {product.condition}
+                </span>
+              )}
+              <span
+                className={cn(
+                  "rounded-full px-3 py-1 text-[11px] font-bold",
+                  status === "out_of_stock"
+                    ? "bg-brand/10 text-brand"
+                    : status === "low_stock"
+                      ? "bg-gold/15 text-gold-deep"
+                      : "bg-emerald-600/10 text-emerald-700",
+                )}
+              >
+                {status === "out_of_stock"
+                  ? "نفذت الكمية"
+                  : status === "low_stock"
+                    ? `كمية محدودة — تبقى ${product.stockQuantity}`
+                    : "متوفر في المخزون"}
+              </span>
+            </div>
+
+            {/* Price */}
+            <div className="mt-5 flex flex-wrap items-end gap-x-2.5 gap-y-1">
+              <span className="font-display text-3xl font-black tracking-tight text-brand">
+                {formatIQD(product.price)}
+              </span>
+              {product.oldPrice && product.oldPrice > product.price && (
+                <span className="mb-1 text-sm text-ink/35 line-through">
+                  {formatIQD(product.oldPrice)}
+                </span>
+              )}
+            </div>
+
+            {/* Key specs — real DB values */}
+            {product.specs.length > 0 && (
+              <ul className="mt-5 space-y-2">
+                {product.specs.slice(0, 6).map((spec, i) => {
+                  const Icon = specIcon(spec);
+                  return (
+                    <li
+                      key={i}
+                      className="flex items-center gap-2 text-sm text-ink/70"
+                    >
+                      <Icon className="size-4 shrink-0 text-gold" strokeWidth={2.1} />
+                      <span>{spec}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+
+            {product.description && (
+              <p className="mt-4 line-clamp-3 text-xs leading-relaxed text-ink/55">
+                {product.description}
+              </p>
+            )}
+
+            {/* Actions */}
+            <div className="mt-auto pt-6">
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (outOfStock) return;
+                    addToCart(product);
+                    toast.success("تمت الإضافة إلى السلة", {
+                      description: product.name,
+                      action: { label: "عرض السلة", onClick: openCart },
+                    });
+                  }}
+                  disabled={outOfStock}
+                  className={cn(
+                    "btn-shine flex h-11 flex-1 items-center justify-center gap-2 rounded-full text-sm font-bold transition-all active:scale-95",
+                    outOfStock
+                      ? "bg-ink/10 text-ink/40"
+                      : "bg-brand text-white shadow-brand hover:-translate-y-0.5 hover:bg-brand-deep",
+                  )}
+                >
+                  <ShoppingCart className="size-4" />
+                  {outOfStock ? "غير متوفر" : "أضف للسلة"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleWishlist(product)}
+                  aria-label={liked ? "إزالة من المفضلة" : "أضف إلى المفضلة"}
+                  aria-pressed={liked}
+                  className={cn(
+                    "flex size-11 shrink-0 items-center justify-center rounded-full border-2 transition-all hover:scale-105 active:scale-90",
+                    liked
+                      ? "border-brand bg-brand/10 text-brand"
+                      : "border-ink/15 text-ink/60 hover:border-brand/50 hover:text-brand",
+                  )}
+                >
+                  <Heart className={cn("size-4.5", liked && "fill-brand")} />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  navigate(`/product/${product.id}`);
+                }}
+                className="mt-3 flex w-full items-center justify-center gap-2 rounded-full border-2 border-ink/15 py-3 text-sm font-bold text-ink/70 transition-all hover:border-gold hover:text-gold-deep active:scale-[0.98]"
+              >
+                عرض التفاصيل الكاملة
+                <ArrowLeft className="size-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -482,9 +681,12 @@ export default function ProductsSection({
   const [activeBrand, setActiveBrand] = useState<string | null>(null);
   const [compare, setCompare] = useState<StoreProduct[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [quickView, setQuickView] = useState<StoreProduct | null>(null);
 
-  /** Section products — rule-matched, or the exact picks the admin chose. */
+  /** Section products. For the match-all rule (homepage «المنتجات») this is
+   *  EVERY uploaded product — no category filter, no admin picks, no cap. */
   const matched = useMemo(() => {
+    if (rule.matchAll) return docs;
     const byRule = docs.filter((p) => productMatchesRule(rule, p));
     const ids = config.productIds;
     if (ids && ids.length > 0) {
@@ -514,11 +716,14 @@ export default function ProductsSection({
     return [...pref, ...rest];
   }, [matched, preferredBrands]);
 
-  /** Chips: an admin brand list wins (CMS), otherwise the DB-derived set. */
+  /** Chips: always DB-derived for the match-all section; otherwise an admin
+   *  brand list wins (CMS), falling back to the DB-derived set. */
   const chips = useMemo(() => {
-    if (config.brands && config.brands.length > 0) return config.brands;
+    if (!rule.matchAll && config.brands && config.brands.length > 0) {
+      return config.brands;
+    }
     return brandCounts;
-  }, [config.brands, brandCounts]);
+  }, [config.brands, brandCounts, rule.matchAll]);
 
   // Keep the filter valid if available chips change (admin edits).
   useEffect(() => {
@@ -529,11 +734,13 @@ export default function ProductsSection({
 
   const title = config.title?.trim() || defaultTitle || rule.title;
 
+  /** Visible products — the match-all rule shows EVERYTHING (no count cap). */
   const visible = useMemo(() => {
     const list = activeBrand
       ? matched.filter((p) => productBrand(p) === activeBrand)
       : matched;
-    return sortForRule(rule, list).slice(0, config.maxCount ?? 12);
+    const sorted = sortForRule(rule, list);
+    return rule.matchAll ? sorted : sorted.slice(0, config.maxCount ?? 12);
   }, [matched, activeBrand, rule, config.maxCount]);
 
   const toggleCompare = useCallback((p: StoreProduct) => {
@@ -565,6 +772,7 @@ export default function ProductsSection({
       className={cn(
         "scroll-mt-24 py-16 sm:py-20",
         tone === "mist" ? "bg-mist" : "bg-white",
+        compare.length > 0 && "pb-24",
       )}
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -696,52 +904,11 @@ export default function ProductsSection({
                   product={toStoreProduct(p)}
                   isComparing={compare.some((c) => c.id === p._id)}
                   onToggleCompare={toggleCompare}
+                  onQuickView={setQuickView}
                 />
               ))}
             </div>
           </FadeUp>
-        )}
-
-        {/* Compare tray — only while the user compares */}
-        {compare.length > 0 && (
-          <div className="sticky bottom-4 z-30 mt-8 flex justify-center">
-            <div className="flex items-center gap-3 rounded-2xl border border-gold/30 bg-white/95 px-4 py-2.5 shadow-lift backdrop-blur">
-              <div className="flex -space-x-2">
-                {compare.map((p) => (
-                  <div
-                    key={p.id}
-                    className="size-10 overflow-hidden rounded-xl border-2 border-white bg-white shadow-soft"
-                  >
-                    <img
-                      src={p.image}
-                      alt={p.name}
-                      loading="lazy"
-                      className="h-full w-full object-contain p-0.5"
-                    />
-                  </div>
-                ))}
-              </div>
-              <span className="hidden text-xs text-ink/55 sm:block">
-                {compare.length} من 4
-              </span>
-              <button
-                type="button"
-                onClick={() => setCompareOpen(true)}
-                className="btn-shine flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-xs font-bold text-white shadow-brand transition-all hover:bg-brand-deep active:scale-95"
-              >
-                <Scale className="size-3.5" />
-                قارن الآن
-              </button>
-              <button
-                type="button"
-                onClick={clearCompare}
-                aria-label="مسح المقارنة"
-                className="flex size-8 items-center justify-center rounded-full border border-ink/10 text-ink/50 transition-all hover:border-brand/40 hover:text-brand active:scale-90"
-              >
-                <Trash2 className="size-3.5" />
-              </button>
-            </div>
-          </div>
         )}
 
         <CompareDialog
@@ -750,7 +917,59 @@ export default function ProductsSection({
           products={compare}
           onRemove={toggleCompare}
         />
+        <QuickViewDialog product={quickView} onClose={() => setQuickView(null)} />
       </div>
+
+      {/* Dedicated compare dock — fixed at the bottom, always reachable while
+          comparing. Shows every compared device with its thumbnail. */}
+      {compare.length > 0 && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4 sm:bottom-6">
+          <div className="pointer-events-auto flex max-w-full items-center gap-3 rounded-2xl border border-gold/30 bg-white/95 py-2 pr-3 pl-2 shadow-lift backdrop-blur">
+            <div className="flex items-center gap-2">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand-deep">
+                <Scale className="size-4" />
+              </span>
+              <span className="hidden text-xs font-bold text-ink/70 md:block">
+                المقارنة
+              </span>
+            </div>
+            <div className="flex -space-x-2">
+              {compare.map((p) => (
+                <div
+                  key={p.id}
+                  className="size-10 overflow-hidden rounded-xl border-2 border-white bg-white shadow-soft"
+                >
+                  <img
+                    src={p.image}
+                    alt={p.name}
+                    loading="lazy"
+                    className="h-full w-full object-contain p-0.5"
+                  />
+                </div>
+              ))}
+            </div>
+            <span className="shrink-0 text-xs font-bold text-ink/55">
+              {compare.length} / 4
+            </span>
+            <button
+              type="button"
+              onClick={() => setCompareOpen(true)}
+              className="btn-shine flex shrink-0 items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-xs font-bold text-white shadow-brand transition-all hover:bg-brand-deep active:scale-95"
+            >
+              <Scale className="size-3.5" />
+              قارن الآن
+            </button>
+            <button
+              type="button"
+              onClick={clearCompare}
+              aria-label="مسح المقارنة"
+              className="flex size-8 shrink-0 items-center justify-center rounded-full border border-ink/10 text-ink/50 transition-all hover:border-brand/40 hover:text-brand active:scale-90"
+            >
+              <Trash2 className="size-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

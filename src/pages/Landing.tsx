@@ -3,8 +3,8 @@ import { CMS_DEFAULTS, type CmsSeo } from "@/convex/cmsDefaults";
 import { CartProvider } from "@/lib/cart";
 import { StorefrontProvider } from "@/lib/storefront";
 import {
+  ALL_PRODUCTS_RULE,
   mergeStoreConfigs,
-  SECTION_RULES,
   STORE_SECTION_DEFAULTS,
   type StoreSectionConfig,
 } from "@/lib/store-sections";
@@ -63,11 +63,12 @@ export default function Landing() {
     [storeSectionsData],
   );
 
-  // ONE homepage product area: "المنتجات" — the phones category with
+  // ONE homepage product area: "المنتجات" — shows EVERY uploaded product
+  // (phones, laptops, accessories, anything) via the match-all rule, with
   // dynamic brand circles + a single compact grid. The admin's config
-  // (visibility, title, count, brands, picks) comes from لوحة التحكم via
-  // the typed `storeSections` table. While CMS data loads, fall back to
-  // the built-in default so the section never silently disappears.
+  // (visibility, title) still comes from لوحة التحكم via the typed
+  // `storeSections` table; while CMS data loads we fall back to the
+  // built-in default so the section never silently disappears.
   const phonesCfg =
     storeSections.find((c) => c.key === "phones") ??
     STORE_SECTION_DEFAULTS.find((c) => c.key === "phones");
@@ -93,13 +94,14 @@ export default function Landing() {
               <Categories />
 
               {/* The ONE products section — heading → dynamic brand circles
-                  → one compact grid. No rails, no duplicated product areas. */}
+                  → one compact grid showing every uploaded product. No
+                  rails, no duplicated product areas. */}
               {phonesCfg && (
                 <ProductsSection
                   config={phonesCfg}
-                  rule={SECTION_RULES.phones}
+                  rule={ALL_PRODUCTS_RULE}
                   defaultTitle="المنتجات"
-                  defaultSubtitle="أحدث الموديلات من أشهر الماركات العالمية — أصلية 100% مع ضمان رسمي"
+                  defaultSubtitle="كل منتجاتنا الأصلية في مكان واحد — هواتف، لابتوبات، أجهزة ألعاب وإكسسوارات بضمان رسمي وأفضل الأسعار"
                   emptyIcon={Smartphone}
                   tone="white"
                 />

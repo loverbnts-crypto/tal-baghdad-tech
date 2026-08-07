@@ -60,6 +60,9 @@ export interface SectionRule {
   featuredFirst?: boolean;
   /** Also include products whose condition marks them used (حالة المنتج). */
   includeUsedCondition?: boolean;
+  /** Show EVERY product in the store regardless of category (the homepage
+   *  «المنتجات» section) — ignores admin product picks and count caps. */
+  matchAll?: boolean;
 }
 
 export const SECTION_RULES: Record<StoreSectionKey, SectionRule> = {
@@ -139,6 +142,19 @@ export const SECTION_RULES: Record<StoreSectionKey, SectionRule> = {
   },
 };
 
+/** The homepage «المنتجات» grid — EVERY product the admin uploaded (phones,
+ *  laptops, accessories, gaming, anything) in one grid with dynamic brand
+ *  circles. No category filter, no count cap, no admin product picks. */
+export const ALL_PRODUCTS_RULE: SectionRule = {
+  key: "phones",
+  kind: "grid",
+  match: /^/,
+  matchAll: true,
+  eyebrow: "كل المنتجات",
+  title: "المنتجات",
+  brands: [],
+};
+
 export function categoryMatches(rule: SectionRule, category?: string): boolean {
   if (!category) return false;
   return rule.match.test(category);
@@ -150,6 +166,7 @@ export function productMatchesRule(
   rule: SectionRule,
   p: Pick<Doc<"products">, "category" | "condition">,
 ): boolean {
+  if (rule.matchAll) return true;
   if (categoryMatches(rule, p.category)) return true;
   if (rule.includeUsedCondition && p.condition && p.condition !== "جديد") {
     return true;
