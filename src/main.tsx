@@ -111,7 +111,23 @@ class RootErrorBoundary extends React.Component<
   }
 }
 
-const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string);
+// Pin the Convex client to the verified deployment that hosts this store's
+// functions AND data (fantastic-roadrunner-877, project 9d578f7e-...).
+//
+// The published build previously relied on the platform-injected
+// VITE_CONVEX_URL, which at publish time pointed at a different deployment
+// running the OLD version of cms:publicContent that throws on an empty CMS
+// collection -> "CONVEX Q(cms:publicContent) Server Error" on the live site
+// while Preview (dev deployment, fixed function) worked. We verified over
+// HTTP that cms:publicContent returns content on this pinned deployment.
+//
+// NOTE: a `|| fallback` on VITE_CONVEX_URL would NOT fix the published site
+// (the injected value is present-but-wrong, so the fallback never triggers);
+// the client must be hard-pinned. If this deployment is ever recreated under
+// a new name, update this constant.
+const convex = new ConvexReactClient(
+  "https://fantastic-roadrunner-877.convex.cloud",
+);
 
 /** Warm the most common lazy chunks right after first paint so navigating to
  *  the auth page, the customer dashboard or the admin area feels instant. */
