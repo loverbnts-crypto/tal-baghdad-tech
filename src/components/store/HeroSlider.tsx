@@ -25,11 +25,16 @@ import {
 } from "react";
 import { Link } from "react-router";
 import { cn } from "@/lib/utils";
-import { CONTACT } from "@/lib/store-data";
 
 const AUTOPLAY_MS = 5000;
 
-type VisualKey = "phones" | "laptops" | "installments" | "warranty" | "delivery";
+type VisualKey =
+  | "brand"
+  | "phones"
+  | "laptops"
+  | "installments"
+  | "warranty"
+  | "delivery";
 
 interface Slide {
   id: string;
@@ -43,8 +48,21 @@ interface Slide {
   gradient: string;
 }
 
-/* Sample promotional banners — the store's 5 hero messages. */
+/* Hero slides — the company-brand slide comes first so visitors see the
+   store's logo the moment the site loads, then the 5 promo banners. */
 const SLIDES: Slide[] = [
+  {
+    id: "brand",
+    eyebrow: "أهلاً بك في",
+    title: "تل بغداد",
+    highlight: "للتقنيات الحديثة",
+    subtitle:
+      "متجرك الأول للإلكترونيات في كربلاء — هواتف، لابتوبات، أجهزة ألعاب وإكسسوارات أصلية 100% بضمان رسمي وأفضل الأسعار.",
+    ctaText: "تصفح المنتجات",
+    ctaHref: "#products",
+    visual: "brand",
+    gradient: "linear-gradient(115deg, #1c0808 0%, #6b1515 50%, #c62828 100%)",
+  },
   {
     id: "phones",
     eyebrow: "أحدث الإصدارات",
@@ -138,6 +156,29 @@ const slideVariants = {
 /* ------------------------------------------------------------------ */
 /*  Device visuals (pure CSS — always load, premium & on-brand)        */
 /* ------------------------------------------------------------------ */
+
+function BrandVisual() {
+  return (
+    <div className="relative flex items-center justify-center">
+      <div className="absolute size-56 rounded-full bg-gold/25 blur-3xl sm:size-72" />
+      <div className="animate-float-slow relative z-10 flex size-48 items-center justify-center rounded-[2rem] border border-white/20 bg-white/95 p-5 shadow-[0_40px_60px_-20px_rgba(0,0,0,0.55)] ring-1 ring-gold/40 sm:size-60 sm:p-7">
+        <img
+          src="/logo.png"
+          alt="تل بغداد للتقنيات الحديثة"
+          className="size-full object-contain"
+          loading="eager"
+        />
+      </div>
+      <span className="animate-pulse-ring absolute size-52 rounded-full border-2 border-gold/40 sm:size-64" />
+      <div className="glass-dark animate-float absolute -top-4 -right-3 z-20 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-white">
+        <BadgeCheck className="size-3.5 text-gold-soft" /> متجرك الموثوق في كربلاء
+      </div>
+      <div className="glass-dark animate-float-delay absolute -bottom-2 -left-5 z-20 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-white">
+        <MapPin className="size-3.5 text-gold-soft" /> كربلاء - شارع النقيب
+      </div>
+    </div>
+  );
+}
 
 function PhoneVisual() {
   return (
@@ -268,6 +309,7 @@ function TruckVisual() {
 }
 
 const VISUALS: Record<VisualKey, () => ReactElement> = {
+  brand: BrandVisual,
   phones: PhoneVisual,
   laptops: LaptopVisual,
   installments: CardVisual,
@@ -444,16 +486,6 @@ export default function HeroSlider() {
             </div>
           </motion.div>
         </AnimatePresence>
-
-        {/* Customer-service number — bottom corner (like the reference layout) */}
-        <div className="absolute bottom-6 right-6 z-20 hidden text-end text-white sm:block lg:right-14">
-          <span className="font-display block text-2xl font-black leading-none tracking-tight drop-shadow sm:text-3xl">
-            {CONTACT.phoneDisplay}
-          </span>
-          <span className="mt-1 block text-[11px] font-semibold text-white/75">
-            خدمة الزبائن
-          </span>
-        </div>
 
         {/* Slim indicator lines — click to jump (autoplay runs every 5s) */}
         <div className="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2">
