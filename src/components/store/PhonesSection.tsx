@@ -10,6 +10,7 @@ import {
   type StoreSectionConfig,
 } from "@/lib/store-sections";
 import { storeStockStatus, toStoreProduct } from "@/lib/storefront";
+import { useWishlist } from "@/lib/wishlist";
 import { cn } from "@/lib/utils";
 import {
   Dialog,
@@ -19,7 +20,16 @@ import {
 } from "@/components/ui/dialog";
 import { FadeUp } from "@/components/store/Section";
 import { useQuery } from "convex/react";
-import { Eye, Scale, ShoppingCart, Smartphone, Star, Trash2, X } from "lucide-react";
+import {
+  Eye,
+  Heart,
+  Scale,
+  ShoppingCart,
+  Smartphone,
+  Star,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useCallback, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -97,11 +107,13 @@ function PhoneCard({
   onToggleCompare: (p: StoreProduct) => void;
 }) {
   const { addToCart, openCart } = useCart();
+  const { isInWishlist, toggle: toggleWishlist } = useWishlist();
   const navigate = useNavigate();
   const status = storeStockStatus(product);
   const outOfStock = status === "out_of_stock";
   const badge = phoneBadge(product);
   const isUsed = product.condition && product.condition !== "جديد";
+  const liked = isInWishlist(product.id);
   const specs = product.specs.slice(0, 4);
 
   const openDetails = useCallback(() => navigate(`/product/${product.id}`), [
@@ -124,6 +136,11 @@ function PhoneCard({
     onToggleCompare(product);
   };
 
+  const handleHeart = (e: MouseEvent) => {
+    e.stopPropagation();
+    toggleWishlist(product);
+  };
+
   return (
     <div
       onClick={openDetails}
@@ -137,17 +154,36 @@ function PhoneCard({
           loading="lazy"
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
+
+        {/* Corner ribbon badge (top-left) — premium pick */}
         <span
           className={cn(
-            "absolute top-2 right-2 z-10 flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-black shadow-soft",
+            "absolute top-2 left-2 z-10 flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-black shadow-soft",
             badge.className,
           )}
         >
           <span aria-hidden="true">{badge.emoji}</span>
           {badge.label}
         </span>
+
+        {/* Wishlist heart (top-right) */}
+        <button
+          type="button"
+          onClick={handleHeart}
+          aria-label={liked ? "إزالة من المفضلة" : "أضف إلى المفضلة"}
+          aria-pressed={liked}
+          className={cn(
+            "absolute top-2 right-2 z-20 flex size-8 items-center justify-center rounded-full border shadow-soft backdrop-blur transition-all hover:scale-110 active:scale-90",
+            liked
+              ? "border-brand/40 bg-brand/15 text-brand"
+              : "border-white/70 bg-white/85 text-ink/60 hover:text-brand",
+          )}
+        >
+          <Heart className={cn("size-3.5", liked && "fill-brand")} />
+        </button>
+
         {isUsed && (
-          <span className="absolute top-2 left-2 z-10 rounded-full bg-ink/85 px-2.5 py-1 text-[10px] font-bold text-white shadow-soft backdrop-blur">
+          <span className="absolute right-2 bottom-2 z-10 rounded-full bg-ink/85 px-2.5 py-1 text-[10px] font-bold text-white shadow-soft backdrop-blur">
             {product.condition}
           </span>
         )}

@@ -25,6 +25,7 @@ import {
 } from "react";
 import { Link } from "react-router";
 import { cn } from "@/lib/utils";
+import { CONTACT } from "@/lib/store-data";
 
 const AUTOPLAY_MS = 5000;
 
@@ -114,6 +115,16 @@ const TRUST = [
   { icon: Zap, label: "توصيل سريع" },
   { icon: Truck, label: "شحن لجميع المحافظات" },
   { icon: LifeBuoy, label: "دعم فني 24/7" },
+];
+
+/* Stacked feature chips on the hero text side — Tel Baghdad's promises,
+   shown on every slide like the reference storefront layout. */
+const HERO_FEATURES = [
+  { icon: BadgeCheck, label: "منتجات أصلية" },
+  { icon: ShieldCheck, label: "ضمان رسمي" },
+  { icon: Tag, label: "أفضل الأسعار" },
+  { icon: CreditCard, label: "تقسيط مريح" },
+  { icon: Truck, label: "توصيل سريع" },
 ];
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -377,11 +388,29 @@ export default function HeroSlider() {
                   {slide.subtitle}
                 </motion.p>
 
+                {/* Stacked feature chips — Tel Baghdad's promises */}
+                <motion.div
+                  initial={{ opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, delay: 0.36, ease: EASE }}
+                  className="mt-5 flex flex-wrap justify-center gap-2 lg:justify-start"
+                >
+                  {HERO_FEATURES.map((f) => (
+                    <span
+                      key={f.label}
+                      className="glass-dark inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold text-gold-soft sm:text-xs"
+                    >
+                      <f.icon className="size-3.5" />
+                      {f.label}
+                    </span>
+                  ))}
+                </motion.div>
+
                 <motion.div
                   initial={{ opacity: 0, y: 22 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: 0.4, ease: EASE }}
-                  className="mt-8 flex justify-center lg:justify-start"
+                  transition={{ duration: 0.6, delay: 0.45, ease: EASE }}
+                  className="mt-6 flex justify-center lg:justify-start"
                 >
                   {slide.ctaHref.startsWith("/") ? (
                     <Link
@@ -415,6 +444,16 @@ export default function HeroSlider() {
             </div>
           </motion.div>
         </AnimatePresence>
+
+        {/* Customer-service number — bottom corner (like the reference layout) */}
+        <div className="absolute bottom-6 right-6 z-20 hidden text-end text-white sm:block lg:right-14">
+          <span className="font-display block text-2xl font-black leading-none tracking-tight drop-shadow sm:text-3xl">
+            {CONTACT.phoneDisplay}
+          </span>
+          <span className="mt-1 block text-[11px] font-semibold text-white/75">
+            خدمة الزبائن
+          </span>
+        </div>
 
         {/* Slim indicator lines — click to jump (autoplay runs every 5s) */}
         <div className="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2">
