@@ -126,17 +126,6 @@ export default function Landing() {
     [storeSectionsData],
   );
 
-  /* Reference storefront order: hero → brand filter + product grid first,
-     then the rest of the store sections keep their admin order below. */
-  const phonesSection = useMemo(
-    () => storeSections.find((c) => c.key === "phones"),
-    [storeSections],
-  );
-  const otherSections = useMemo(
-    () => storeSections.filter((c) => c.key !== "phones"),
-    [storeSections],
-  );
-
   useSeo(seo as CmsSeo);
 
   return (
@@ -152,22 +141,15 @@ export default function Landing() {
             <Navbar />
             <main>
               <HeroSlider />
-
-              {/* Phones — brand filter + product grid right after the hero,
-                  matching the reference storefront order */}
-              {phonesSection && (
-                <StoreSectionRenderer key="phones" config={phonesSection} />
-              )}
-
               <StatsBand />
               <BrandMarquee />
 
               {/* Category tiles — fixed premium-store block */}
               <Categories />
 
-              {/* Remaining admin-managed sections (order, visibility, titles,
-                  brands, counts and product picks from لوحة التحكم) */}
-              {otherSections.map((cfg) => (
+              {/* The real store — admin-managed sections (order, visibility,
+                  titles, brands, counts and product picks from لوحة التحكم) */}
+              {storeSections.map((cfg) => (
                 <StoreSectionRenderer key={cfg.key} config={cfg} />
               ))}
 
