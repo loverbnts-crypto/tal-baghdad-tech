@@ -51,6 +51,10 @@ import { toast } from "sonner";
 /*  Everything is data-driven from the products table, so لوحة التحكم  */
 /*  keeps controlling products, prices, images, brands, badges and     */
 /*  visibility. No second slider, no duplicated products.              */
+/*                                                                     */
+/*  The section ALWAYS renders when enabled (a "coming soon" state is   */
+/*  shown while the section has no matching products yet), so a fixed   */
+/*  homepage area like الهواتف can never silently disappear.            */
 /* ------------------------------------------------------------------ */
 
 /** Fixed phone brand chips (always shown, like premium storefronts). */
@@ -569,9 +573,10 @@ export default function BrandGridSection({
 
   const clearCompare = useCallback(() => setCompare([]), []);
 
+  // The section always renders when enabled — an empty state is shown while
+  // it has no matching products yet, so it never silently disappears.
   if (!config.enabled) return null;
   const isLoading = data === undefined;
-  if (!isLoading && matched.length === 0) return null;
 
   return (
     <section
@@ -636,6 +641,18 @@ export default function BrandGridSection({
             {Array.from({ length: 10 }).map((_, i) => (
               <ProductCardSkeleton key={i} />
             ))}
+          </div>
+        ) : matched.length === 0 ? (
+          <div className="mt-10 flex flex-col items-center justify-center rounded-3xl border border-dashed border-ink/15 bg-mist/60 px-6 py-16 text-center">
+            <span className="flex size-14 items-center justify-center rounded-full bg-white text-ink/40 shadow-soft">
+              <EmptyIcon className="size-7" />
+            </span>
+            <p className="font-display mt-4 text-lg font-bold text-ink">
+              لا توجد منتجات في هذا القسم حالياً
+            </p>
+            <p className="mt-1 text-sm text-ink/55">
+              منتجات جديدة تُضاف باستمرار — عد قريباً
+            </p>
           </div>
         ) : visible.length === 0 ? (
           <div className="mt-10 flex flex-col items-center justify-center rounded-3xl border border-dashed border-ink/15 bg-mist/60 px-6 py-16 text-center">

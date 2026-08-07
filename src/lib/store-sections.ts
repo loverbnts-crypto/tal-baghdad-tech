@@ -66,8 +66,10 @@ export const SECTION_RULES: Record<StoreSectionKey, SectionRule> = {
   phones: {
     key: "phones",
     kind: "grid",
+    // Singular + Arabic plural/definite forms (هواتف / الهواتف / جوالات /
+    // موبايلات / ايفونات…) so every phone category spelling is caught.
     match:
-      /هاتف|جوال|موبايل|آيفون|ايفون|سامسونج|شاومي|نوكيا|realme|honor|infinix|tecno|poco|oppo|oneplus/i,
+      /هاتف|هواتف|الهواتف|جوال|جوالات|موبايل|موبايلات|آيفون|ايفون|ايفونات|آيفونات|سامسونج|شاومي|نوكيا|ريلمي|هونر|انفنيكس|انفينكس|تكنو|بوكو|realme|honor|infinix|tecno|poco|oppo|oneplus|phone|mobile|smartphone|iphone/i,
     eyebrow: "قسم الهواتف",
     title: "الهواتف الذكية",
     brands: ["Apple", "Samsung", "Xiaomi", "Honor", "Realme", "Poco", "Infinix", "Tecno"],
@@ -83,8 +85,10 @@ export const SECTION_RULES: Record<StoreSectionKey, SectionRule> = {
   laptops: {
     key: "laptops",
     kind: "grid",
+    // Plural/definite Arabic forms (لابتوبات / حاسبات / حواسيب …) included
+    // so categories like "حاسبات" or "لابتوبات" always match.
     match:
-      /لابتوب|حاسوب|كمبيوتر|ماك|macbook|macbook|notebook|ديل|لينوفو|hp|asus|acer|msi|طابعة|شاشة/i,
+      /لابتوب|لابتوبات|حاسوب|حواسيب|حاسبات|الحاسبات|كمبيوتر|كمبيوترات|نوتبوك|ماك|macbook|notebook|notebooks|ديل|لينوفو|hp|asus|acer|msi|طابعة|شاشة|laptop|computer/i,
     eyebrow: "قسم اللابتوبات",
     title: "أفضل اللابتوبات",
     brands: ["Lenovo", "Dell", "HP", "Asus", "Acer", "MSI"],
@@ -93,7 +97,7 @@ export const SECTION_RULES: Record<StoreSectionKey, SectionRule> = {
     key: "bestLaptops",
     kind: "rail",
     match:
-      /لابتوب|حاسوب|كمبيوتر|ماك|macbook|macbook|notebook|ديل|لينوفو|hp|asus|acer|msi|طابعة|شاشة/i,
+      /لابتوب|لابتوبات|حاسوب|حواسيب|حاسبات|الحاسبات|كمبيوتر|كمبيوترات|نوتبوك|ماك|macbook|notebook|notebooks|ديل|لينوفو|hp|asus|acer|msi|طابعة|شاشة|laptop|computer/i,
     eyebrow: "اختيار الخبراء",
     title: "أفضل اللابتوبات",
     brands: [],
