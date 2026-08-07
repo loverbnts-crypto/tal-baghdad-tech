@@ -45,6 +45,7 @@ export function ProductCard({
   const status = storeStockStatus(product);
   const outOfStock = status === "out_of_stock";
   const lowStock = status === "low_stock";
+  const isUsed = product.condition && product.condition !== "جديد";
 
   const openDetails = useCallback(
     (p: StoreProduct) => navigate(`/product/${p.id}`),
@@ -94,6 +95,11 @@ export function ProductCard({
         {product.badge && (
           <span className="absolute top-3 left-3 rounded-full bg-brand px-3 py-1 text-[11px] font-bold text-white shadow-brand">
             {product.badge}
+          </span>
+        )}
+        {isUsed && (
+          <span className="absolute bottom-3 right-3 rounded-full bg-ink/85 px-2.5 py-1 text-[11px] font-bold text-white shadow-soft backdrop-blur">
+            {product.condition}
           </span>
         )}
         {product.oldPrice && product.oldPrice > product.price && (

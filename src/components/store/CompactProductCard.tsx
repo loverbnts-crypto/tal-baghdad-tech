@@ -43,6 +43,7 @@ export function CompactProductCard({ product }: { product: StoreProduct }) {
 
   const specs = product.specs.slice(0, 4);
   const recommended = product.badge === "مميز";
+  const isUsed = product.condition && product.condition !== "جديد";
 
   return (
     <div
@@ -70,6 +71,11 @@ export function CompactProductCard({ product }: { product: StoreProduct }) {
         {product.oldPrice && product.oldPrice > product.price && (
           <span className="absolute bottom-2 left-2 rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-white shadow-brand">
             وفّر {formatIQD(product.oldPrice - product.price)}
+          </span>
+        )}
+        {isUsed && (
+          <span className="absolute top-2 left-2 rounded-full bg-ink/85 px-2.5 py-1 text-[10px] font-bold text-white shadow-soft backdrop-blur">
+            {product.condition}
           </span>
         )}
         {outOfStock && (

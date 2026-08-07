@@ -9,11 +9,18 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { discountPercent } from "@/lib/product-utils";
+import { discountPercent, PRODUCT_CONDITIONS } from "@/lib/product-utils";
 import { cn } from "@/lib/utils";
 import { useMutation } from "convex/react";
 import { BadgeCheck, Loader2, Percent, Sparkles, Tag } from "lucide-react";
@@ -39,6 +46,7 @@ interface FormState {
   nameEn: string;
   brand: string;
   category: string;
+  condition: string;
   sku: string;
   barcode: string;
   price: string;
@@ -58,6 +66,7 @@ const EMPTY_FORM: FormState = {
   nameEn: "",
   brand: "",
   category: "",
+  condition: "جديد",
   sku: "",
   barcode: "",
   price: "",
@@ -79,6 +88,7 @@ function toFormState(product: Product | null): FormState {
     nameEn: product.nameEn ?? "",
     brand: product.brand ?? "",
     category: product.category ?? "",
+    condition: product.condition ?? "جديد",
     sku: product.sku ?? "",
     barcode: product.barcode ?? "",
     price: product.price ? String(product.price) : "",
@@ -179,6 +189,7 @@ export function ProductFormDialog({
       nameEn: form.nameEn.trim() || undefined,
       brand: form.brand.trim() || undefined,
       category: form.category.trim() || undefined,
+      condition: form.condition.trim() || undefined,
       sku: form.sku.trim() || undefined,
       barcode: form.barcode.trim() || undefined,
       price,
@@ -265,8 +276,8 @@ export function ProductFormDialog({
                 </div>
               </div>
 
-              {/* Brand + category */}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {/* Brand + category + condition */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="brand">الماركة</Label>
                   <Input
@@ -296,6 +307,27 @@ export function ProductFormDialog({
                       <option key={c} value={c} />
                     ))}
                   </datalist>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="condition">حالة المنتج</Label>
+                  <Select
+                    value={form.condition}
+                    onValueChange={(v) => set("condition", v)}
+                  >
+                    <SelectTrigger id="condition" className="h-11 rounded-xl">
+                      <SelectValue placeholder="اختر الحالة" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PRODUCT_CONDITIONS.map((c) => (
+                        <SelectItem key={c} value={c}>
+                          {c}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-[11px] text-muted-foreground">
+                    المستعمل يظهر في قسم «المستعمل» بالصفحة الرئيسية
+                  </p>
                 </div>
               </div>
 

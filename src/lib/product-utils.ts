@@ -6,6 +6,15 @@ export type StockStatus = "in_stock" | "low_stock" | "out_of_stock";
 
 export const DEFAULT_LOW_STOCK_THRESHOLD = 5;
 
+/** Product condition (حالة المنتج) — drives the المستعمل section. */
+export const PRODUCT_CONDITIONS = [
+  "جديد",
+  "شبه جديد",
+  "مستعمل بحالة ممتازة",
+  "مستعمل بحالة جيدة",
+] as const;
+export type ProductCondition = (typeof PRODUCT_CONDITIONS)[number];
+
 /** Automatic stock status: 0 → out, ≤ threshold → low, otherwise in stock. */
 export function getStockStatus(
   product: Pick<Product, "stockQuantity" | "lowStockThreshold">,

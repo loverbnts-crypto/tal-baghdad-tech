@@ -143,6 +143,12 @@ function ProductName({ product }: { product: Product }) {
             مميز
           </Badge>
         )}
+        {product.condition && product.condition !== "جديد" && (
+          <Badge className="gap-1 rounded-full bg-ink/75 px-2 py-0 text-[10px] font-bold text-white">
+            <Sparkles className="size-2.5" />
+            {product.condition}
+          </Badge>
+        )}
         {!product.isAvailable && (
           <Badge
             variant="outline"

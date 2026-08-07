@@ -75,12 +75,11 @@ export interface CmsSettings {
   secondaryColor: string; // brand secondary (gold)
 }
 
+/** The three legacy CMS homepage sections that remain admin-managed. */
 export type HomeSectionKey =
   | "featured"
   | "newProducts"
-  | "bestSellers"
-  | "categories"
-  | "offers";
+  | "bestSellers";
 
 export interface HomeSectionConfig {
   key: HomeSectionKey;
@@ -181,8 +180,6 @@ export const CMS_DEFAULTS: CmsContent = {
       { key: "featured", label: "منتجات مميزة", enabled: true },
       { key: "newProducts", label: "أحدث المنتجات", enabled: true },
       { key: "bestSellers", label: "الأكثر مبيعاً", enabled: true },
-      { key: "categories", label: "الأقسام", enabled: true },
-      { key: "offers", label: "العروض", enabled: true },
     ],
   },
 };

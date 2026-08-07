@@ -2,8 +2,8 @@ import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { toStoreProduct } from "@/lib/storefront";
 import {
-  categoryMatches,
   productBrand,
+  productMatchesRule,
   sortBrands,
   sortForRule,
   type SectionRule,
@@ -26,7 +26,7 @@ function useSectionData(rule: SectionRule, config: StoreSectionConfig) {
   const docs = useMemo(() => (data?.products ?? []) as Doc<"products">[], [data]);
 
   const matched = useMemo(() => {
-    const byRule = docs.filter((p) => categoryMatches(rule, p.category));
+    const byRule = docs.filter((p) => productMatchesRule(rule, p));
     const ids = config.productIds;
     if (ids && ids.length > 0) {
       // Admin picked the exact products for this section.

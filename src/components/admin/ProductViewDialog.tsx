@@ -197,6 +197,12 @@ export function ProductViewDialog({
                       {product.brand}
                     </Badge>
                   )}
+                  {product.condition && product.condition !== "جديد" && (
+                    <Badge className="gap-1 rounded-full bg-ink/80 text-[11px] font-bold text-white">
+                      <Gem className="size-3" />
+                      {product.condition}
+                    </Badge>
+                  )}
                   {!product.isAvailable && (
                     <Badge className="rounded-full bg-ink/70 text-[11px] font-bold text-white">
                       غير متاح للبيع
@@ -265,6 +271,11 @@ export function ProductViewDialog({
                     icon={<ShieldCheck className="size-4" />}
                     label="الضمان"
                     value={product.warranty ?? "—"}
+                  />
+                  <InfoRow
+                    icon={<Gem className="size-4" />}
+                    label="حالة المنتج"
+                    value={product.condition ?? "جديد"}
                   />
                   <InfoRow
                     icon={<CalendarDays className="size-4" />}

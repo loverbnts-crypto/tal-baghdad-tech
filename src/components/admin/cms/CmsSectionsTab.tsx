@@ -6,21 +6,20 @@ import {
   type CmsHomeSections,
   type HomeSectionKey,
 } from "@/convex/cmsDefaults";
-import { useCmsSection } from "@/lib/cms-utils";
+import { errorText, useCmsSection } from "@/lib/cms-utils";
 import {
-  categoryMatches,
-  readStoreSectionConfigs,
+  mergeStoreConfigs,
+  productMatchesRule,
   SECTION_RULES,
   STORE_SECTION_DEFAULTS,
   type StoreSectionConfig,
   type StoreSectionKey,
 } from "@/lib/store-sections";
 import { cn } from "@/lib/utils";
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import {
   ArrowDown,
   ArrowUp,
-  Boxes,
   Cable,
   ChevronDown,
   ChevronUp,
@@ -39,18 +38,19 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import { CmsSaveBar, SectionCard } from "./CmsShared";
 
 /* ------------------------------------------------------------------ */
-/*  Legacy CMS homepage sections (featured, categories, …)             */
+/*  Legacy CMS homepage sections (the 3 that remain admin-managed)     */
 /* ------------------------------------------------------------------ */
+
+const LEGACY_KEYS: HomeSectionKey[] = ["featured", "newProducts", "bestSellers"];
 
 const SECTION_ICONS: Record<HomeSectionKey, LucideIcon> = {
   featured: Sparkles,
   newProducts: Package,
   bestSellers: Flame,
-  categories: Boxes,
-  offers: Megaphone,
 };
 
 /* ------------------------------------------------------------------ */
@@ -97,9 +97,9 @@ function StoreSectionRow({
   const rule = SECTION_RULES[section.key];
   const Icon = STORE_ICONS[section.key] ?? Package;
 
-  /* Products eligible for this section (category match), for the picker. */
+  /* Products eligible for this section (category/condition match), for the picker. */
   const eligible = useMemo(
-    () => allProducts.filter((p) => categoryMatches(rule, p.category)),
+    () => allProducts.filter((p) => productMatchesRule(rule, p)),
     [allProducts, rule],
   );
   const [q, setQ] = useState("");
@@ -338,18 +338,24 @@ function StoreSectionRow({
 }
 
 /* ------------------------------------------------------------------ */
-/*  Tab — legacy CMS sections + store sections                         */
+/*  Tab — store sections (typed backend) + legacy CMS sections         */
 /* ------------------------------------------------------------------ */
 
 export default function CmsSectionsTab() {
+  // Legacy 3 sections still live in the CMS homeSections JSON.
   const { value, save, saving } = useCmsSection("homeSections");
   const [sections, setSections] = useState<CmsHomeSections["sections"]>([
     ...CMS_DEFAULTS.homeSections.sections,
   ]);
+
+  // Store sections now live in the typed `storeSections` Convex table.
+  const storedStore = useQuery(api.cms.listStoreSections);
+  const saveStoreSections = useMutation(api.cms.saveStoreSections);
   const [storeSections, setStoreSections] = useState<StoreSectionConfig[]>(
     STORE_SECTION_DEFAULTS.map((c) => ({ ...c })),
   );
   const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [savingStore, setSavingStore] = useState(false);
 
   const products = useQuery(api.products.publicList);
   const allProducts = useMemo(
@@ -358,10 +364,14 @@ export default function CmsSectionsTab() {
   );
 
   useEffect(() => {
-    const next = ((value as CmsHomeSections) ?? CMS_DEFAULTS.homeSections).sections;
-    setSections(next.map((s) => ({ ...s })));
-    setStoreSections(readStoreSectionConfigs(value));
+    const all = ((value as CmsHomeSections) ?? CMS_DEFAULTS.homeSections).sections;
+    setSections(all.filter((s) => LEGACY_KEYS.includes(s.key)).map((s) => ({ ...s })));
   }, [value]);
+
+  useEffect(() => {
+    if (!storedStore) return;
+    setStoreSections(mergeStoreConfigs(storedStore as StoreSectionConfig[]));
+  }, [storedStore]);
 
   const toggle = (key: HomeSectionKey) => {
     setSections((prev) =>
@@ -411,13 +421,25 @@ export default function CmsSectionsTab() {
     setDragIndex(null);
   };
 
+  const handleSaveStore = async () => {
+    setSavingStore(true);
+    try {
+      await saveStoreSections({ sections: storeSections });
+      toast.success("تم حفظ أقسام المتجر — الموقع يعكس التغيير فوراً");
+    } catch (error) {
+      toast.error(errorText(error));
+    } finally {
+      setSavingStore(false);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-6">
       {/* ---- Store sections (the 8 homepage storefront blocks) ---- */}
       <SectionCard
         icon={<LayoutGrid className="size-5" />}
         title="أقسام المتجر"
-        description="أقسام المنتجات في الصفحة الرئيسية: أظهر/أخفِ، أعد الترتيب بالسحب، وغيّر العنوان وعدد المنتجات والعلامات التجارية واختر منتجات محددة"
+        description="أقسام المنتجات في الصفحة الرئيسية: أظهر/أخفِ، أعد الترتيب بالسحب، وغيّر العنوان وعدد المنتجات والعلامات التجارية واختر منتجات محددة — تُحفظ في قاعدة البيانات"
       >
         <div className="flex flex-col gap-3">
           {storeSections.map((section, i) => (
@@ -438,17 +460,14 @@ export default function CmsSectionsTab() {
           الترتيب هنا هو ترتيب الظهور في الصفحة الرئيسية. اسحب أي قسم بعلامة{" "}
           <GripVertical className="inline size-3.5 align-[-2px]" /> لإعادة ترتيبه.
         </p>
-        <CmsSaveBar
-          saving={saving}
-          onSave={() => void save({ sections, storeSections })}
-        />
+        <CmsSaveBar saving={savingStore} onSave={() => void handleSaveStore()} />
       </SectionCard>
 
-      {/* ---- Legacy CMS sections (featured, categories, …) ---- */}
+      {/* ---- Legacy CMS sections (the 3 that remain) ---- */}
       <SectionCard
         icon={<LayoutGrid className="size-5" />}
         title="الأقسام التقليدية"
-        description="أقسام إضافية لا تزال قابلة للإدارة (المنتجات المميزة والأقسام) — أظهر/أخفِ وأعد الترتيب"
+        description="منتجات مميزة، أحدث المنتجات والأكثر مبيعاً — أظهر/أخفِ وأعد الترتيب"
       >
         <div className="flex flex-col gap-3">
           {sections.map((section, i) => {
@@ -499,10 +518,7 @@ export default function CmsSectionsTab() {
             );
           })}
         </div>
-        <CmsSaveBar
-          saving={saving}
-          onSave={() => void save({ sections, storeSections })}
-        />
+        <CmsSaveBar saving={saving} onSave={() => void save({ sections })} />
       </SectionCard>
     </div>
   );

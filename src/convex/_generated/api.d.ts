@@ -24,6 +24,7 @@ import type * as orders from "../orders.js";
 import type * as products from "../products.js";
 import type * as repairs from "../repairs.js";
 import type * as roles from "../roles.js";
+import type * as storeSections from "../storeSections.js";
 import type * as users from "../users.js";
 import type * as warranties from "../warranties.js";
 import type * as wishlist from "../wishlist.js";
@@ -51,6 +52,7 @@ declare const fullApi: ApiFromModules<{
   products: typeof products;
   repairs: typeof repairs;
   roles: typeof roles;
+  storeSections: typeof storeSections;
   users: typeof users;
   warranties: typeof warranties;
   wishlist: typeof wishlist;

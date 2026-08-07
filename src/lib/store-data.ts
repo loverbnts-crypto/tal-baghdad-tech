@@ -24,6 +24,8 @@ export interface StoreProduct {
   id: string;
   name: string;
   category: string;
+  /** Product condition (حالة المنتج): جديد / شبه جديد / مستعمل بحالة ممتازة… */
+  condition?: string;
   price: number;
   oldPrice?: number;
   image: string;

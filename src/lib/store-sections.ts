@@ -5,8 +5,8 @@ import type { Doc } from "@/convex/_generated/dataModel";
 /* ------------------------------------------------------------------ */
 /*  These sections are fully data-driven from the products table. The   */
 /*  admin can override show/hide, order, titles, brands, counts and     */
-/*  even pick the exact products via the existing CMS "homeSections"    */
-/*  storage (free-form v.any JSON — no backend changes needed).         */
+/*  even pick the exact products — configs are now stored in the typed  */
+/*  Convex `storeSections` table (src/convex/storeSections.ts).         */
 
 export type StoreSectionKey =
   | "phones"
@@ -22,7 +22,7 @@ export type StoreSectionKey =
 export type StoreSectionKind = "grid" | "rail" | "banner";
 
 /** Per-section config. Defaults are auto-derived; admin overrides come
- *  from the CMS homeSections storage (values merged by key). */
+ *  from the typed `storeSections` Convex table. */
 export interface StoreSectionConfig {
   key: StoreSectionKey;
   label: string; // admin-facing label
@@ -58,6 +58,8 @@ export interface SectionRule {
   brands: string[];
   /** Featured products float to the top (used for "best" rails). */
   featuredFirst?: boolean;
+  /** Also include products whose condition marks them used (حالة المنتج). */
+  includeUsedCondition?: boolean;
 }
 
 export const SECTION_RULES: Record<StoreSectionKey, SectionRule> = {
@@ -121,6 +123,7 @@ export const SECTION_RULES: Record<StoreSectionKey, SectionRule> = {
     eyebrow: "قسم المستعمل",
     title: "أجهزة مستعملة بحالة ممتازة",
     brands: [],
+    includeUsedCondition: true,
   },
   offers: {
     key: "offers",
@@ -135,6 +138,19 @@ export const SECTION_RULES: Record<StoreSectionKey, SectionRule> = {
 export function categoryMatches(rule: SectionRule, category?: string): boolean {
   if (!category) return false;
   return rule.match.test(category);
+}
+
+/** Whether a product belongs to a section: by its category keywords, and for
+ *  the used section also by its condition (حالة المنتج — anything but جديد). */
+export function productMatchesRule(
+  rule: SectionRule,
+  p: Pick<Doc<"products">, "category" | "condition">,
+): boolean {
+  if (categoryMatches(rule, p.category)) return true;
+  if (rule.includeUsedCondition && p.condition && p.condition !== "جديد") {
+    return true;
+  }
+  return false;
 }
 
 /** Brand of a product — or "أخرى" when unset. */
@@ -164,46 +180,45 @@ export function sortForRule(rule: SectionRule, list: Doc<"products">[]) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Admin overrides → merged config (reads the CMS homeSections JSON)  */
+/*  Stored configs (typed Convex table) → merged config                */
 /* ------------------------------------------------------------------ */
 
-/** Merge admin overrides (stored in `homeSections.storeSections`) over the
- *  built-in defaults, preserving the admin-defined display order and
- *  appending any sections the admin hasn't configured yet. */
-export function readStoreSectionConfigs(value: unknown): StoreSectionConfig[] {
-  const raw = (value as { storeSections?: unknown } | undefined)?.storeSections;
-  if (!Array.isArray(raw)) return STORE_SECTION_DEFAULTS.map((c) => ({ ...c }));
-
+/** Merge the typed configs from the `storeSections` table over the built-in
+ *  defaults, preserving the stored display order and appending any sections
+ *  that haven't been configured yet. */
+export function mergeStoreConfigs(
+  stored: StoreSectionConfig[],
+): StoreSectionConfig[] {
   const defaultsByKey = new Map(
     STORE_SECTION_DEFAULTS.map((c) => [c.key, { ...c }]),
   );
   const ordered: StoreSectionConfig[] = [];
 
-  for (const item of raw) {
-    if (!item || typeof item !== "object") continue;
-    const obj = item as Partial<StoreSectionConfig>;
-    const key = obj.key;
-    if (!key || !defaultsByKey.has(key)) continue;
-    const base = defaultsByKey.get(key)!;
+  for (const item of stored) {
+    if (!item || !defaultsByKey.has(item.key)) continue;
+    const base = defaultsByKey.get(item.key)!;
     const merged: StoreSectionConfig = {
       ...base,
-      ...obj,
-      enabled: typeof obj.enabled === "boolean" ? obj.enabled : base.enabled,
-      title: typeof obj.title === "string" && obj.title.trim() ? obj.title.trim() : base.title,
+      ...item,
+      enabled: typeof item.enabled === "boolean" ? item.enabled : base.enabled,
+      title:
+        typeof item.title === "string" && item.title.trim()
+          ? item.title.trim()
+          : base.title,
       eyebrow:
-        typeof obj.eyebrow === "string" && obj.eyebrow.trim()
-          ? obj.eyebrow.trim()
+        typeof item.eyebrow === "string" && item.eyebrow.trim()
+          ? item.eyebrow.trim()
           : base.eyebrow,
-      brands: Array.isArray(obj.brands) ? obj.brands : base.brands,
-      maxCount: typeof obj.maxCount === "number" ? obj.maxCount : base.maxCount,
+      brands: Array.isArray(item.brands) ? item.brands : base.brands,
+      maxCount: typeof item.maxCount === "number" ? item.maxCount : base.maxCount,
       railCount:
-        typeof obj.railCount === "number" ? obj.railCount : base.railCount,
-      productIds: Array.isArray(obj.productIds)
-        ? obj.productIds.filter((id): id is string => typeof id === "string")
+        typeof item.railCount === "number" ? item.railCount : base.railCount,
+      productIds: Array.isArray(item.productIds)
+        ? item.productIds.filter((id): id is string => typeof id === "string")
         : undefined,
     };
     ordered.push(merged);
-    defaultsByKey.delete(key);
+    defaultsByKey.delete(item.key);
   }
 
   // Append defaults the admin hasn't stored yet — new sections stay visible.
@@ -211,4 +226,13 @@ export function readStoreSectionConfigs(value: unknown): StoreSectionConfig[] {
     if (defaultsByKey.has(cfg.key)) ordered.push({ ...cfg });
   }
   return ordered;
+}
+
+/** Legacy reader: the config used to live inside the `homeSections` CMS JSON.
+ *  Kept for migration — old saved JSON still works until an admin re-saves
+ *  through the typed table. */
+export function readStoreSectionConfigs(value: unknown): StoreSectionConfig[] {
+  const raw = (value as { storeSections?: unknown } | undefined)?.storeSections;
+  if (!Array.isArray(raw)) return STORE_SECTION_DEFAULTS.map((c) => ({ ...c }));
+  return mergeStoreConfigs(raw as StoreSectionConfig[]);
 }

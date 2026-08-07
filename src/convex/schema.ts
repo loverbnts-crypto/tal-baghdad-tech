@@ -174,6 +174,40 @@ export const couponCustomerLimitValidator = v.union(
 );
 export type CouponCustomerLimit = Infer<typeof couponCustomerLimitValidator>;
 
+/* ------------------------------------------------------------------ */
+/*  Homepage store sections (the 8 product-driven homepage blocks)     */
+/* ------------------------------------------------------------------ */
+
+/** Store section keys — must mirror src/lib/store-sections.ts. */
+export const storeSectionKeyValidator = v.union(
+  v.literal("phones"),
+  v.literal("newArrivals"),
+  v.literal("laptops"),
+  v.literal("bestLaptops"),
+  v.literal("gaming"),
+  v.literal("accessories"),
+  v.literal("used"),
+  v.literal("offers"),
+);
+export type StoreSectionKey = Infer<typeof storeSectionKeyValidator>;
+
+/** Shared field map — used by both the typed validator and the table. */
+export const storeSectionFields = {
+  key: storeSectionKeyValidator,
+  label: v.string(), // admin-facing label
+  enabled: v.boolean(), // visible on the homepage
+  title: v.optional(v.string()), // public heading override
+  eyebrow: v.optional(v.string()), // public eyebrow override
+  brands: v.optional(v.array(v.string())), // brand tab filter (empty = all)
+  maxCount: v.optional(v.number()), // grid products limit
+  railCount: v.optional(v.number()), // rail products limit
+  productIds: v.optional(v.array(v.string())), // exact products (empty = auto)
+};
+
+/** Typed admin config for one homepage store section. */
+export const storeSectionConfigValidator = v.object(storeSectionFields);
+export type StoreSectionConfigDoc = Infer<typeof storeSectionConfigValidator>;
+
 const schema = defineSchema(
   {
     // default auth tables using convex auth.
@@ -213,6 +247,7 @@ const schema = defineSchema(
       nameEn: v.optional(v.string()), // English product name
       brand: v.optional(v.string()), // brand name
       category: v.optional(v.string()), // category name
+      condition: v.optional(v.string()), // product condition (جديد / شبه جديد / مستعمل…)
       sku: v.optional(v.string()), // stock keeping unit (auto-generated if empty)
       barcode: v.optional(v.string()), // barcode (optional)
       price: v.number(), // current selling price (IQD)
@@ -543,6 +578,15 @@ const schema = defineSchema(
       title: v.string(),
       content: v.string(), // markdown-ish plain text, paragraphs split by blank lines
     }).index("by_key", ["key"]),
+
+    // ---- Homepage store sections ---------------------------------------
+    // Typed, ordered, admin-managed configs for the product-driven homepage
+    // sections. The whole list is replaced on every save (order = array index).
+    storeSections: defineTable({
+      ...storeSectionFields,
+      order: v.number(), // display order (lowest first)
+      updatedAt: v.number(), // last save timestamp (epoch ms)
+    }).index("by_order", ["order"]),
 
     // ---- Coupons & promotions -----------------------------------------
     // One coupon per code; usage counters are maintained atomically when an

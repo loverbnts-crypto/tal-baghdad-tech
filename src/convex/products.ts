@@ -250,6 +250,7 @@ const productFields = {
   nameEn: v.optional(v.string()),
   brand: v.optional(v.string()),
   category: v.optional(v.string()),
+  condition: v.optional(v.string()),
   sku: v.optional(v.string()),
   barcode: v.optional(v.string()),
   price: v.number(),
@@ -282,6 +283,7 @@ export const create = mutation({
       nameEn: fields.nameEn?.trim() || undefined,
       brand: fields.brand?.trim() || undefined,
       category: fields.category?.trim() || undefined,
+      condition: fields.condition?.trim() || undefined,
       sku,
       barcode: fields.barcode?.trim() || undefined,
       price: fields.price,
@@ -331,6 +333,7 @@ export const update = mutation({
       nameEn: fields.nameEn?.trim() || undefined,
       brand: fields.brand?.trim() || undefined,
       category: fields.category?.trim() || undefined,
+      condition: fields.condition?.trim() || undefined,
       // Never wipe a previously generated SKU with an empty input.
       sku: fields.sku?.trim() || existing.sku,
       barcode: fields.barcode?.trim() || undefined,
