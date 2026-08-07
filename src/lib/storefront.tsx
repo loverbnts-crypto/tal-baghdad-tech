@@ -61,6 +61,7 @@ export function toStoreProduct(p: Doc<"products">): StoreProduct {
     id: p._id,
     name: p.nameAr || p.nameEn || "منتج جديد",
     category: p.category || "عام",
+    brand: p.brand ?? undefined,
     condition: p.condition,
     price: p.price,
     oldPrice: p.oldPrice ?? undefined,

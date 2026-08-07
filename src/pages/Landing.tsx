@@ -22,6 +22,7 @@ import HeroSlider from "@/components/store/HeroSlider";
 import Installments from "@/components/store/Installments";
 import Navbar from "@/components/store/Navbar";
 import { OffersSection } from "@/components/store/OffersSection";
+import PhonesSection from "@/components/store/PhonesSection";
 import RepairServices from "@/components/store/RepairServices";
 import { BestSellersRail, NewArrivalsRail } from "@/components/store/SmartRails";
 import StatsBand from "@/components/store/StatsBand";
@@ -62,13 +63,12 @@ function StoreSectionRenderer({ config }: { config: StoreSectionConfig }) {
   const rule = SECTION_RULES[config.key];
   switch (rule.kind) {
     case "grid":
-      return (
-        <>
-          <StoreGridSection config={config} rule={rule} />
-          {/* Latest Phones — a horizontal rail of the newest phones shown
-              directly under the Phones grid. Data-driven, follows the
-              phones section visibility. */}
-          {config.key === "phones" && (
+      // Phones get their own premium section (brands filter + compact cards
+      // + compare). The Latest Phones rail still follows right underneath.
+      if (config.key === "phones") {
+        return (
+          <>
+            <PhonesSection config={config} rule={rule} />
             <ProductRail
               config={{
                 ...config,
@@ -79,9 +79,10 @@ function StoreSectionRenderer({ config }: { config: StoreSectionConfig }) {
               rule={rule}
               tone="mist"
             />
-          )}
-        </>
-      );
+          </>
+        );
+      }
+      return <StoreGridSection config={config} rule={rule} />;
     case "rail":
       return <ProductRail key={config.key} config={config} rule={rule} />;
     case "banner":

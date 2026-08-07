@@ -3,8 +3,6 @@ import {
   ArrowLeft,
   BadgeCheck,
   Banknote,
-  ChevronLeft,
-  ChevronRight,
   CreditCard,
   Headphones,
   Laptop,
@@ -418,25 +416,7 @@ export default function HeroSlider() {
           </motion.div>
         </AnimatePresence>
 
-        {/* Arrows — RTL: left arrow = next, right arrow = previous */}
-        <button
-          type="button"
-          onClick={() => paginate(1)}
-          aria-label="الشريحة التالية"
-          className="group absolute top-1/2 left-3 z-20 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/25 text-white backdrop-blur-md transition-all duration-300 hover:scale-110 hover:bg-brand hover:shadow-brand active:scale-95 sm:left-5 sm:size-12"
-        >
-          <ChevronLeft className="size-5 transition-transform duration-300 group-hover:-translate-x-0.5 sm:size-6" />
-        </button>
-        <button
-          type="button"
-          onClick={() => paginate(-1)}
-          aria-label="الشريحة السابقة"
-          className="group absolute top-1/2 right-3 z-20 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/25 text-white backdrop-blur-md transition-all duration-300 hover:scale-110 hover:bg-brand hover:shadow-brand active:scale-95 sm:right-5 sm:size-12"
-        >
-          <ChevronRight className="size-5 transition-transform duration-300 group-hover:translate-x-0.5 sm:size-6" />
-        </button>
-
-        {/* Pagination dots */}
+        {/* Slim indicator lines — click to jump (autoplay runs every 5s) */}
         <div className="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2">
           {SLIDES.map((s, i) => (
             <button
@@ -446,10 +426,10 @@ export default function HeroSlider() {
               aria-label={`الانتقال إلى العرض ${i + 1}`}
               aria-current={i === index}
               className={cn(
-                "h-2 rounded-full transition-all duration-300",
+                "h-1.5 rounded-full transition-all duration-300",
                 i === index
                   ? "w-8 bg-gold shadow-gold"
-                  : "w-2 bg-white/45 hover:bg-white/80",
+                  : "w-4 bg-white/40 hover:bg-white/75",
               )}
             />
           ))}
