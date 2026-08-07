@@ -5,12 +5,13 @@ import { StorefrontProvider } from "@/lib/storefront";
 import {
   mergeStoreConfigs,
   SECTION_RULES,
+  STORE_SECTION_DEFAULTS,
   type StoreSectionConfig,
 } from "@/lib/store-sections";
 import { WishlistProvider } from "@/lib/wishlist";
 import { useQuery } from "convex/react";
 import { motion } from "framer-motion";
-import { Laptop, Smartphone } from "lucide-react";
+import { Smartphone } from "lucide-react";
 import { useEffect, useMemo } from "react";
 import CartDrawer from "@/components/store/CartDrawer";
 import Categories from "@/components/store/Categories";
@@ -20,11 +21,7 @@ import Footer from "@/components/store/Footer";
 import HeroSlider from "@/components/store/HeroSlider";
 import Installments from "@/components/store/Installments";
 import Navbar from "@/components/store/Navbar";
-import BrandGridSection, {
-  LAPTOP_BRANDS,
-  PHONE_BRANDS,
-} from "@/components/store/BrandGridSection";
-import RelatedProductSlider from "@/components/store/RelatedProductSlider";
+import ProductsSection from "@/components/store/ProductsSection";
 import Testimonials from "@/components/store/Testimonials";
 import WhyUs from "@/components/store/WhyUs";
 
@@ -66,12 +63,14 @@ export default function Landing() {
     [storeSectionsData],
   );
 
-  // ONLY two product areas on the homepage: Phones + Computers (حاسبات).
-  // Both use the exact same section layout; their configs (visibility,
-  // title, count, brands, picks) come from لوحة التحكم via the typed
-  // `storeSections` table. Each section is followed by a related slider.
-  const phonesCfg = storeSections.find((c) => c.key === "phones");
-  const laptopsCfg = storeSections.find((c) => c.key === "laptops");
+  // ONE homepage product area: "المنتجات" — the phones category with
+  // dynamic brand circles + a single compact grid. The admin's config
+  // (visibility, title, count, brands, picks) comes from لوحة التحكم via
+  // the typed `storeSections` table. While CMS data loads, fall back to
+  // the built-in default so the section never silently disappears.
+  const phonesCfg =
+    storeSections.find((c) => c.key === "phones") ??
+    STORE_SECTION_DEFAULTS.find((c) => c.key === "phones");
 
   useSeo(seo as CmsSeo);
 
@@ -89,54 +88,21 @@ export default function Landing() {
             <main>
               <HeroSlider />
 
-              {/* Category tiles — fixed premium-store block */}
+              {/* كل ما تحتاجه تحت سقف واحد — categories box directly under
+                  the hero, before the products grid. */}
               <Categories />
 
-              {/* Phones — identical to the Computers section, with phone
-                  brands derived dynamically from the database, followed by
-                  the related phones slider */}
-              {phonesCfg?.enabled && (
-                <>
-                  <BrandGridSection
-                    config={phonesCfg}
-                    rule={SECTION_RULES.phones}
-                    icon="📱"
-                    defaultTitle="الهواتف"
-                    defaultSubtitle="أحدث الموديلات من أشهر الماركات العالمية — أصلية 100% مع ضمان رسمي"
-                    preferredBrands={PHONE_BRANDS}
-                    emptyIcon={Smartphone}
-                    tone="mist"
-                  />
-                  <RelatedProductSlider
-                    rule={SECTION_RULES.phones}
-                    icon="📱"
-                    title="أحدث الهواتف"
-                    count={12}
-                  />
-                </>
-              )}
-
-              {/* Computers — centered title + brand chips + one grid,
-                  followed by the related computers slider */}
-              {laptopsCfg?.enabled && (
-                <>
-                  <BrandGridSection
-                    config={laptopsCfg}
-                    rule={SECTION_RULES.laptops}
-                    icon="💻"
-                    defaultTitle="حاسبات"
-                    defaultSubtitle="أحدث الأجهزة من أبرز الشركات العالمية — أداء احترافي وضمان رسمي"
-                    preferredBrands={LAPTOP_BRANDS}
-                    emptyIcon={Laptop}
-                    tone="mist"
-                  />
-                  <RelatedProductSlider
-                    rule={SECTION_RULES.laptops}
-                    icon="💻"
-                    title="أحدث الحاسبات"
-                    count={12}
-                  />
-                </>
+              {/* The ONE products section — heading → dynamic brand circles
+                  → one compact grid. No rails, no duplicated product areas. */}
+              {phonesCfg && (
+                <ProductsSection
+                  config={phonesCfg}
+                  rule={SECTION_RULES.phones}
+                  defaultTitle="المنتجات"
+                  defaultSubtitle="أحدث الموديلات من أشهر الماركات العالمية — أصلية 100% مع ضمان رسمي"
+                  emptyIcon={Smartphone}
+                  tone="white"
+                />
               )}
 
               <Installments />

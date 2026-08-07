@@ -621,7 +621,7 @@ export default function ProductsSection({
                 <button
                   key={b}
                   type="button"
-                  onClick={() => setActiveBrand(activeBrand === b ? b : null)}
+                  onClick={() => setActiveBrand(activeBrand === b ? null : b)}
                   className="flex shrink-0 cursor-pointer flex-col items-center gap-1.5"
                   aria-pressed={activeBrand === b}
                 >
