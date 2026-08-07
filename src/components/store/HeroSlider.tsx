@@ -8,6 +8,7 @@ import {
   CreditCard,
   Headphones,
   Laptop,
+  LifeBuoy,
   MapPin,
   ShieldCheck,
   Smartphone,
@@ -107,13 +108,14 @@ const SLIDES: Slide[] = [
   },
 ];
 
-/* Trust strip under the hero — the store's core promises. */
+/* Trust strip under the hero — the store's 6 core promises. */
 const TRUST = [
   { icon: BadgeCheck, label: "منتجات أصلية" },
   { icon: Tag, label: "أفضل الأسعار" },
   { icon: Headphones, label: "خدمة ما بعد البيع" },
   { icon: Zap, label: "توصيل سريع" },
   { icon: Truck, label: "شحن لجميع المحافظات" },
+  { icon: LifeBuoy, label: "دعم فني 24/7" },
 ];
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -454,9 +456,9 @@ export default function HeroSlider() {
         </div>
       </div>
 
-      {/* ---- Trust strip overlapping the slider bottom ---- */}
+      {/* ---- Trust strip overlapping the slider bottom (6 cards) ---- */}
       <div className="relative z-10 mx-auto -mt-10 max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl border border-ink/5 bg-ink/5 shadow-lift sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl border border-ink/5 bg-ink/5 shadow-lift sm:grid-cols-3 lg:grid-cols-6">
           {TRUST.map((f) => (
             <div
               key={f.label}

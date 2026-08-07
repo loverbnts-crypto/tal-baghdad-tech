@@ -2,6 +2,11 @@ import { api } from "@/convex/_generated/api";
 import { CMS_DEFAULTS, type CmsSeo } from "@/convex/cmsDefaults";
 import { CartProvider } from "@/lib/cart";
 import { StorefrontProvider } from "@/lib/storefront";
+import {
+  readStoreSectionConfigs,
+  SECTION_RULES,
+  type StoreSectionConfig,
+} from "@/lib/store-sections";
 import { WishlistProvider } from "@/lib/wishlist";
 import { useQuery } from "convex/react";
 import { motion } from "framer-motion";
@@ -16,8 +21,10 @@ import Footer from "@/components/store/Footer";
 import HeroSlider from "@/components/store/HeroSlider";
 import Installments from "@/components/store/Installments";
 import Navbar from "@/components/store/Navbar";
+import { OffersSection } from "@/components/store/OffersSection";
 import RepairServices from "@/components/store/RepairServices";
 import StatsBand from "@/components/store/StatsBand";
+import { ProductRail, StoreGridSection } from "@/components/store/StoreSection";
 import Testimonials from "@/components/store/Testimonials";
 import WhyUs from "@/components/store/WhyUs";
 
@@ -49,11 +56,27 @@ function useSeo(seo: CmsSeo) {
   }, [seo]);
 }
 
+/** Render one store section according to its kind (grid / rail / banner). */
+function StoreSectionRenderer({ config }: { config: StoreSectionConfig }) {
+  const rule = SECTION_RULES[config.key];
+  switch (rule.kind) {
+    case "grid":
+      return <StoreGridSection key={config.key} config={config} rule={rule} />;
+    case "rail":
+      return <ProductRail key={config.key} config={config} rule={rule} />;
+    case "banner":
+      return <OffersSection key={config.key} config={config} rule={rule} />;
+    default:
+      return null;
+  }
+}
+
 export default function Landing() {
   const content = useQuery(api.cms.publicContent);
   const seo = content?.seo ?? CMS_DEFAULTS.seo;
   const sections =
     content?.homeSections?.sections ?? CMS_DEFAULTS.homeSections.sections;
+  const storeSections = readStoreSectionConfigs(content?.homeSections);
 
   useSeo(seo as CmsSeo);
 
@@ -73,9 +96,14 @@ export default function Landing() {
               <StatsBand />
               <BrandMarquee />
 
-              {/* CMS-managed homepage sections — order + visibility from Convex.
-                  Only the featured products & categories sections are rendered;
-                  the extra product rails were replaced by one featured section. */}
+              {/* The real store — admin-managed sections (order, visibility,
+                  titles, brands, counts and product picks from لوحة التحكم) */}
+              {storeSections.map((cfg) => (
+                <StoreSectionRenderer key={cfg.key} config={cfg} />
+              ))}
+
+              {/* Legacy CMS sections still managed in the admin: featured
+                  products + category tiles */}
               {sections.map((section) => {
                 if (!section.enabled) return null;
                 switch (section.key) {
