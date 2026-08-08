@@ -18,7 +18,7 @@ interface CompareContextValue {
   count: number;
   /** True when the product is currently in the compare list. */
   isComparing: (id: string) => boolean;
-  /** Add/remove a product (with limit + toast feedback). */
+  /** Add/remove a product (with limit feedback). */
   toggle: (p: StoreProduct) => void;
   /** Remove a single product from the compare list. */
   remove: (p: StoreProduct) => void;
@@ -44,7 +44,8 @@ function loadCompare(): StoreProduct[] {
 /**
  * Shared compare list, persisted to localStorage so the selection survives
  * navigation (homepage → dedicated /compare page) and page reloads. Mirrors
- * the cart provider pattern (hydration guard for StrictMode).
+ * the cart provider pattern (hydration guard for StrictMode). No toasts are
+ * shown for add/remove — the dock + page give enough visual feedback.
  */
 export function CompareProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<StoreProduct[]>([]);
@@ -70,7 +71,6 @@ export function CompareProvider({ children }: { children: ReactNode }) {
   const toggle = useCallback((p: StoreProduct) => {
     setItems((prev) => {
       if (prev.some((x) => x.id === p.id)) {
-        toast.info("أُزيل من المقارنة", { description: p.name });
         return prev.filter((x) => x.id !== p.id);
       }
       if (prev.length >= MAX_COMPARE) {
@@ -79,7 +79,6 @@ export function CompareProvider({ children }: { children: ReactNode }) {
         });
         return prev;
       }
-      toast.success("أُضيف إلى المقارنة", { description: p.name });
       return [...prev, p];
     });
   }, []);

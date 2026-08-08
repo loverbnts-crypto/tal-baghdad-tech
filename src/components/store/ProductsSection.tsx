@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { FadeUp } from "@/components/store/Section";
 import { useCart } from "@/lib/cart";
-import { useCompare } from "@/lib/compare";
+import { MAX_COMPARE, useCompare } from "@/lib/compare";
 import { formatIQD, type StoreProduct } from "@/lib/store-data";
 import {
   productBrand,
@@ -66,7 +66,8 @@ import { toast } from "sonner";
 /*  section shows EVERY uploaded product (phones, laptops, accessories,*/
 /*  anything) via the match-all rule. The compare selection lives in a  */
 /*  shared, localStorage-backed store; a fixed dock opens the dedicated */
-/*  /compare page, and the eye button opens a responsive quick view.   */
+/*  /compare page, and the eye button opens a responsive quick view    */
+/*  (horizontal on desktop, fits the phone screen with inner scroll).  */
 /* ------------------------------------------------------------------ */
 
 /** Tiny keyword → icon map for the four spec lines (icons only, the
@@ -330,9 +331,9 @@ function ProductsCardSkeleton() {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Quick view modal — the eye button opens real device details        */
-/*  (responsive: fits the phone/tablet/desktop screen with internal    */
-/*  scrolling so content is never cut off)                             */
+/*  Quick view modal — the eye button opens real device details.      */
+/*  Responsive: horizontal (image | details) on desktop, and on phones */
+/*  it fits the screen height with internal scrolling.                */
 /* ------------------------------------------------------------------ */
 
 function QuickViewDialog({
@@ -355,7 +356,7 @@ function QuickViewDialog({
 
   return (
     <Dialog open={!!product} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[92dvh] w-full max-w-3xl overflow-y-auto p-0 sm:max-h-[85vh] sm:p-0">
+      <DialogContent className="max-h-[92dvh] w-full max-w-3xl overflow-y-auto p-0 sm:max-h-[85vh] sm:max-w-3xl sm:p-0">
         <div className="grid gap-0 sm:grid-cols-[1fr_1.1fr]">
           {/* Image side */}
           <div className="relative flex items-center justify-center overflow-hidden rounded-t-2xl bg-gradient-to-br from-[#faf7f7] to-white sm:rounded-l-none sm:rounded-r-2xl">
@@ -389,6 +390,21 @@ function QuickViewDialog({
 
           {/* Details side */}
           <div className="flex flex-col p-6 sm:p-8">
+            {/* معرفة المزيد — top-left action that opens the full product page */}
+            <div className="mb-3 flex justify-start">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  navigate(`/product/${product.id}`);
+                }}
+                className="group inline-flex items-center gap-1.5 rounded-full border border-ink/10 px-3.5 py-1.5 text-xs font-bold text-ink/60 transition-all hover:border-gold hover:text-gold-deep active:scale-95"
+              >
+                <ArrowLeft className="size-3.5 transition-transform group-hover:-translate-x-0.5" />
+                معرفة المزيد
+              </button>
+            </div>
+
             <DialogHeader className="text-start">
               <p className="text-[11px] font-bold tracking-wide text-gold-deep">
                 {product.brand || product.category}
@@ -501,18 +517,6 @@ function QuickViewDialog({
                   <Heart className={cn("size-4.5", liked && "fill-brand")} />
                 </button>
               </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  navigate(`/product/${product.id}`);
-                }}
-                className="mt-3 flex w-full items-center justify-center gap-2 rounded-full border-2 border-ink/15 py-3 text-sm font-bold text-ink/70 transition-all hover:border-gold hover:text-gold-deep active:scale-[0.98]"
-              >
-                عرض التفاصيل الكاملة
-                <ArrowLeft className="size-4" />
-              </button>
             </div>
           </div>
         </div>
@@ -798,7 +802,7 @@ export default function ProductsSection({
               ))}
             </div>
             <span className="shrink-0 text-xs font-bold text-ink/55">
-              {compare.length} / 4
+              {compare.length} / {MAX_COMPARE}
             </span>
             <button
               type="button"
