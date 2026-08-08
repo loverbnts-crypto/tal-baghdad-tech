@@ -9,13 +9,15 @@ import { useQuery } from "convex/react";
 import {
   Heart,
   Menu,
+  Moon,
   Scale,
   Search,
   ShoppingCart,
+  Sun,
   User,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
@@ -30,6 +32,41 @@ const NAV_LINKS: ({ href: string; label: string; page?: boolean })[] = [
   { href: "#reviews", label: "آراء العملاء" },
   { href: "#contact", label: "تواصل معنا" },
 ];
+
+const THEME_KEY = "telbaghdad-theme";
+
+/** Night mode (الوضع الليلي) — toggles the `dark` class on <html> and
+ *  persists the choice so the whole storefront keeps the theme. */
+function useThemeToggle() {
+  const [dark, setDark] = useState(false);
+
+  useEffect(() => {
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem(THEME_KEY);
+    } catch {
+      /* storage unavailable — keep light */
+    }
+    const isDark = saved === "dark";
+    setDark(isDark);
+    document.documentElement.classList.toggle("dark", isDark);
+  }, []);
+
+  const toggle = useCallback(() => {
+    setDark((d) => {
+      const next = !d;
+      document.documentElement.classList.toggle("dark", next);
+      try {
+        localStorage.setItem(THEME_KEY, next ? "dark" : "light");
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, []);
+
+  return { dark, toggle };
+}
 
 function Logo({ settings }: { settings: CmsSettings }) {
   const logoUrl = settings.logo?.url || "/logo.png";
@@ -57,6 +94,7 @@ function Logo({ settings }: { settings: CmsSettings }) {
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { dark, toggle: toggleTheme } = useThemeToggle();
   const { count: cartCount, openCart } = useCart();
   const { count: wishlistCount } = useWishlist();
   const { searchQuery, setSearchQuery } = useStorefront();
@@ -137,6 +175,17 @@ export default function Navbar() {
               className="w-44 rounded-full border border-ink/10 bg-white py-2.5 pr-10 pl-4 text-sm text-ink shadow-soft transition-all duration-300 outline-none placeholder:text-ink/35 focus:w-56 focus:border-brand/40 focus:ring-2 focus:ring-brand/15"
             />
           </form>
+
+          {/* Night / day toggle — القمر للوضع الليلي والشمس للنهاري */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={dark ? "التبديل إلى الوضع النهاري" : "التبديل إلى الوضع الليلي"}
+            aria-pressed={dark}
+            className="relative flex size-10 items-center justify-center rounded-full border border-ink/10 bg-white/80 text-ink transition-all hover:border-gold hover:text-gold-deep hover:shadow-gold active:scale-90"
+          >
+            {dark ? <Sun className="size-4.5" /> : <Moon className="size-4.5" />}
+          </button>
 
           {/* Compare — dedicated place, always reachable */}
           <button

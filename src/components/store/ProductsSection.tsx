@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { FadeUp } from "@/components/store/Section";
 import { useCart } from "@/lib/cart";
-import { MAX_COMPARE, useCompare } from "@/lib/compare";
+import { useCompare } from "@/lib/compare";
 import { formatIQD, type StoreProduct } from "@/lib/store-data";
 import {
   productBrand,
@@ -39,7 +39,6 @@ import {
   ShoppingCart,
   Smartphone,
   Sparkles,
-  Trash2,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -65,9 +64,10 @@ import { toast } from "sonner";
 /*  hardcoded products, brands, prices or badges. By default the       */
 /*  section shows EVERY uploaded product (phones, laptops, accessories,*/
 /*  anything) via the match-all rule. The compare selection lives in a  */
-/*  shared, localStorage-backed store; a fixed dock opens the dedicated */
-/*  /compare page, and the eye button opens a responsive quick view    */
-/*  (horizontal on desktop, fits the phone screen with inner scroll).  */
+/*  shared, localStorage-backed store. Entry points to the dedicated   */
+/*  /compare page are the navbar ⚖ button and the card ⚖ toggle —      */
+/*  there is NO floating bar on the page. The eye button opens a       */
+/*  quick view that is horizontal on desktop and fits phones.          */
 /* ------------------------------------------------------------------ */
 
 /** Tiny keyword → icon map for the four spec lines (icons only, the
@@ -332,8 +332,10 @@ function ProductsCardSkeleton() {
 
 /* ------------------------------------------------------------------ */
 /*  Quick view modal — the eye button opens real device details.      */
-/*  Responsive: horizontal (image | details) on desktop, and on phones */
-/*  it fits the screen height with internal scrolling.                */
+/*                                                                     */
+/*  Layout uses ONLY core Tailwind utilities plus an inline max-height */
+/*  so the modal is guaranteed to be: horizontal (image | details) on  */
+/*  desktop, and phone-height fitting with internal scrolling.        */
 /* ------------------------------------------------------------------ */
 
 function QuickViewDialog({
@@ -356,10 +358,13 @@ function QuickViewDialog({
 
   return (
     <Dialog open={!!product} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[92dvh] w-full max-w-3xl overflow-y-auto p-0 sm:max-h-[85vh] sm:max-w-3xl sm:p-0">
-        <div className="grid gap-0 sm:grid-cols-[1fr_1.1fr]">
+      <DialogContent
+        className="w-full max-w-3xl overflow-hidden p-0 sm:max-w-3xl sm:p-0"
+        style={{ maxHeight: "min(90vh, 880px)" }}
+      >
+        <div className="flex max-h-full flex-col overflow-y-auto sm:flex-row sm:overflow-hidden">
           {/* Image side */}
-          <div className="relative flex items-center justify-center overflow-hidden rounded-t-2xl bg-gradient-to-br from-[#faf7f7] to-white sm:rounded-l-none sm:rounded-r-2xl">
+          <div className="relative flex shrink-0 items-center justify-center overflow-hidden rounded-t-2xl bg-gradient-to-br from-[#faf7f7] to-white sm:w-2/5 sm:rounded-l-none sm:rounded-r-2xl">
             <img
               src={product.image}
               alt={product.name}
@@ -367,7 +372,7 @@ function QuickViewDialog({
                 const img = e.currentTarget;
                 if (img.src !== PLACEHOLDER_IMAGE) img.src = PLACEHOLDER_IMAGE;
               }}
-              className="aspect-[16/10] w-full object-contain p-4 sm:aspect-square sm:p-6"
+              className="aspect-square w-full object-contain p-4 sm:p-6"
             />
             {badge && (
               <span
@@ -389,9 +394,9 @@ function QuickViewDialog({
           </div>
 
           {/* Details side */}
-          <div className="flex flex-col p-6 sm:p-8">
+          <div className="flex min-w-0 flex-1 flex-col overflow-y-auto p-6 sm:p-8">
             {/* معرفة المزيد — top-left action that opens the full product page */}
-            <div className="mb-3 flex justify-start">
+            <div className="mb-3 flex justify-end">
               <button
                 type="button"
                 onClick={() => {
@@ -553,12 +558,7 @@ export default function ProductsSection({
   const docs = useMemo(() => (data?.products ?? []) as Doc<"products">[], [data]);
   const [activeBrand, setActiveBrand] = useState<string | null>(null);
   const [quickView, setQuickView] = useState<StoreProduct | null>(null);
-  const {
-    items: compare,
-    toggle: toggleCompare,
-    clear: clearCompare,
-  } = useCompare();
-  const navigate = useNavigate();
+  const { items: compare, toggle: toggleCompare } = useCompare();
 
   /** Section products. For the match-all rule (homepage «المنتجات») this is
    *  EVERY uploaded product — no category filter, no admin picks, no cap. */
@@ -630,7 +630,6 @@ export default function ProductsSection({
       className={cn(
         "scroll-mt-24 py-16 sm:py-20",
         tone === "mist" ? "bg-mist" : "bg-white",
-        compare.length > 0 && "pb-24",
       )}
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -771,58 +770,6 @@ export default function ProductsSection({
 
         <QuickViewDialog product={quickView} onClose={() => setQuickView(null)} />
       </div>
-
-      {/* Dedicated compare dock — fixed at the bottom, always reachable while
-          comparing. «قارن الآن» opens the dedicated /compare page where the
-          customer picks devices and compares them side-by-side. */}
-      {compare.length > 0 && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4 sm:bottom-6">
-          <div className="pointer-events-auto flex max-w-full items-center gap-3 rounded-2xl border border-gold/30 bg-white/95 py-2 pr-3 pl-2 shadow-lift backdrop-blur">
-            <div className="flex items-center gap-2">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand-deep">
-                <Scale className="size-4" />
-              </span>
-              <span className="hidden text-xs font-bold text-ink/70 md:block">
-                المقارنة
-              </span>
-            </div>
-            <div className="flex -space-x-2">
-              {compare.map((p) => (
-                <div
-                  key={p.id}
-                  className="size-10 overflow-hidden rounded-xl border-2 border-white bg-white shadow-soft"
-                >
-                  <img
-                    src={p.image}
-                    alt={p.name}
-                    loading="lazy"
-                    className="h-full w-full object-contain p-0.5"
-                  />
-                </div>
-              ))}
-            </div>
-            <span className="shrink-0 text-xs font-bold text-ink/55">
-              {compare.length} / {MAX_COMPARE}
-            </span>
-            <button
-              type="button"
-              onClick={() => navigate("/compare")}
-              className="btn-shine flex shrink-0 items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-xs font-bold text-white shadow-brand transition-all hover:bg-brand-deep active:scale-95"
-            >
-              <Scale className="size-3.5" />
-              قارن الآن
-            </button>
-            <button
-              type="button"
-              onClick={clearCompare}
-              aria-label="مسح المقارنة"
-              className="flex size-8 shrink-0 items-center justify-center rounded-full border border-ink/10 text-ink/50 transition-all hover:border-brand/40 hover:text-brand active:scale-90"
-            >
-              <Trash2 className="size-3.5" />
-            </button>
-          </div>
-        </div>
-      )}
     </section>
   );
 }
