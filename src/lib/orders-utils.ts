@@ -75,8 +75,6 @@ export const PAYMENT_METHODS: {
   { value: "cod", label: "الدفع عند الاستلام", hint: "ادفع نقداً عند وصول طلبك" },
   { value: "bank_transfer", label: "تحويل بنكي", hint: "قريباً" },
   { value: "zain_cash", label: "زين كاش", hint: "قريباً" },
-  { value: "asia_hawala", label: "آسيا حوالة", hint: "قريباً" },
-  { value: "wallet", label: "محافظ رقمية", hint: "قريباً" },
 ];
 
 export const PAYMENT_LABELS: Record<PaymentMethod, string> =
@@ -390,7 +388,7 @@ export function printInvoice(order: Order) {
 
 /** WhatsApp link to a customer (support, never the checkout flow). */
 export function waCustomerLink(phone: string, text: string): string {
-  const digits = phone.replace(/[^\d]/g, "");
+  const digits = phone.replace(/\D/g, "");
   const intl = digits.startsWith("0")
     ? `964${digits.slice(1)}`
     : digits;

@@ -36,8 +36,6 @@ export const paymentMethodValidator = v.union(
   v.literal("cod"),
   v.literal("bank_transfer"),
   v.literal("zain_cash"),
-  v.literal("asia_hawala"),
-  v.literal("wallet"),
 );
 export type PaymentMethod = Infer<typeof paymentMethodValidator>;
 

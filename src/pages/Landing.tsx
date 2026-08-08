@@ -1,6 +1,7 @@
 import { api } from "@/convex/_generated/api";
 import { CMS_DEFAULTS, type CmsSeo } from "@/convex/cmsDefaults";
 import { CartProvider } from "@/lib/cart";
+import { CompareProvider } from "@/lib/compare";
 import { StorefrontProvider } from "@/lib/storefront";
 import {
   ALL_PRODUCTS_RULE,
@@ -79,43 +80,45 @@ export default function Landing() {
     <StorefrontProvider>
       <CartProvider>
         <WishlistProvider>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.4 }}
-            className="min-h-screen bg-white text-ink"
-          >
-            <Navbar />
-            <main>
-              <HeroSlider />
+          <CompareProvider>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.4 }}
+              className="min-h-screen bg-white text-ink"
+            >
+              <Navbar />
+              <main>
+                <HeroSlider />
 
-              {/* كل ما تحتاجه تحت سقف واحد — categories box directly under
-                  the hero, before the products grid. */}
-              <Categories />
+                {/* كل ما تحتاجه تحت سقف واحد — categories box directly under
+                    the hero, before the products grid. */}
+                <Categories />
 
-              {/* The ONE products section — heading → dynamic brand circles
-                  → one compact grid showing every uploaded product. No
-                  rails, no duplicated product areas. */}
-              {phonesCfg && (
-                <ProductsSection
-                  config={phonesCfg}
-                  rule={ALL_PRODUCTS_RULE}
-                  defaultTitle="المنتجات"
-                  defaultSubtitle="كل منتجاتنا الأصلية في مكان واحد — هواتف، لابتوبات، أجهزة ألعاب وإكسسوارات بضمان رسمي وأفضل الأسعار"
-                  emptyIcon={Smartphone}
-                  tone="white"
-                />
-              )}
+                {/* The ONE products section — heading → dynamic brand circles
+                    → one compact grid showing every uploaded product. No
+                    rails, no duplicated product areas. */}
+                {phonesCfg && (
+                  <ProductsSection
+                    config={phonesCfg}
+                    rule={ALL_PRODUCTS_RULE}
+                    defaultTitle="المنتجات"
+                    defaultSubtitle="كل منتجاتنا الأصلية في مكان واحد — هواتف، لابتوبات، أجهزة ألعاب وإكسسوارات بضمان رسمي وأفضل الأسعار"
+                    emptyIcon={Smartphone}
+                    tone="white"
+                  />
+                )}
 
-              <Installments />
-              <WhyUs />
-              <Testimonials />
-              <Contact />
-            </main>
-            <Footer />
-            <CartDrawer />
-            <FloatingWhatsApp />
-          </motion.div>
+                <Installments />
+                <WhyUs />
+                <Testimonials />
+                <Contact />
+              </main>
+              <Footer />
+              <CartDrawer />
+              <FloatingWhatsApp />
+            </motion.div>
+          </CompareProvider>
         </WishlistProvider>
       </CartProvider>
     </StorefrontProvider>

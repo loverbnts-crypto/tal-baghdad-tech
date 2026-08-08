@@ -18,6 +18,7 @@ const OrderSuccess = lazy(() => import("./pages/OrderSuccess.tsx"));
 const PolicyPage = lazy(() => import("./pages/PolicyPage.tsx"));
 const WishlistPage = lazy(() => import("./pages/Wishlist.tsx"));
 const ProductDetailsPage = lazy(() => import("./pages/ProductDetailsPage.tsx"));
+const ComparePage = lazy(() => import("./pages/ComparePage.tsx"));
 const InstallmentsPage = lazy(() => import("./pages/Installments.tsx"));
 const RepairPage = lazy(() => import("./pages/Repair.tsx"));
 const RepairTrackPage = lazy(() => import("./pages/RepairTrack.tsx"));
@@ -221,6 +222,7 @@ createRoot(document.getElementById("root")!).render(
                 }
               />
               <Route path="/product/:id" element={<ProductDetailsPage />} />
+              <Route path="/compare" element={<ComparePage />} />
               <Route path="/installments" element={<InstallmentsPage />} />
               <Route path="/repair" element={<RepairPage />} />
               <Route path="/repair-track" element={<RepairTrackPage />} />

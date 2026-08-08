@@ -460,7 +460,7 @@ function PurchasePanel({
         </p>
         <p className="flex items-start gap-2">
           <Banknote className="mt-0.5 size-4 shrink-0 text-brand-deep" />
-          الدفع عند الاستلام متاح — أو عبر زين كاش / آسيا حوالة / تحويل بنكي.
+          الدفع عند الاستلام متاح — أو عبر زين كاش / تحويل بنكي.
         </p>
       </div>
     </div>
@@ -804,8 +804,6 @@ function ProductPageContent() {
                   <PayChip icon={Banknote} label="الدفع عند الاستلام" />
                   <PayChip icon={Smartphone} label="زين كاش" />
                   <PayChip icon={Landmark} label="تحويل بنكي" />
-                  <PayChip icon={Smartphone} label="آسيا حوالة" />
-                  <PayChip icon={Wifi} label="محافظ رقمية" />
                   <PayChip icon={Headset} label="استشارة عبر الواتساب" />
                 </div>
                 <a

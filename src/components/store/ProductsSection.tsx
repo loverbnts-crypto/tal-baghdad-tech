@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { FadeUp } from "@/components/store/Section";
 import { useCart } from "@/lib/cart";
+import { useCompare } from "@/lib/compare";
 import { formatIQD, type StoreProduct } from "@/lib/store-data";
 import {
   productBrand,
@@ -28,7 +29,6 @@ import {
   ArrowLeft,
   Battery,
   Camera,
-  Check,
   Cpu,
   Eye,
   HardDrive,
@@ -40,7 +40,6 @@ import {
   Smartphone,
   Sparkles,
   Trash2,
-  X,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -49,7 +48,6 @@ import {
   useMemo,
   useState,
   type MouseEvent,
-  type ReactNode,
 } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -66,8 +64,9 @@ import { toast } from "sonner";
 /*  Everything is data-driven from `api.products.publicList` — no       */
 /*  hardcoded products, brands, prices or badges. By default the       */
 /*  section shows EVERY uploaded product (phones, laptops, accessories,*/
-/*  anything) via the match-all rule, with a dedicated fixed compare   */
-/*  dock and a quick-view modal on the eye button.                     */
+/*  anything) via the match-all rule. The compare selection lives in a  */
+/*  shared, localStorage-backed store; a fixed dock opens the dedicated */
+/*  /compare page, and the eye button opens a responsive quick view.   */
 /* ------------------------------------------------------------------ */
 
 /** Tiny keyword → icon map for the four spec lines (icons only, the
@@ -332,6 +331,8 @@ function ProductsCardSkeleton() {
 
 /* ------------------------------------------------------------------ */
 /*  Quick view modal — the eye button opens real device details        */
+/*  (responsive: fits the phone/tablet/desktop screen with internal    */
+/*  scrolling so content is never cut off)                             */
 /* ------------------------------------------------------------------ */
 
 function QuickViewDialog({
@@ -354,7 +355,7 @@ function QuickViewDialog({
 
   return (
     <Dialog open={!!product} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-3xl p-0 sm:p-0">
+      <DialogContent className="max-h-[92dvh] w-full max-w-3xl overflow-y-auto p-0 sm:max-h-[85vh] sm:p-0">
         <div className="grid gap-0 sm:grid-cols-[1fr_1.1fr]">
           {/* Image side */}
           <div className="relative flex items-center justify-center overflow-hidden rounded-t-2xl bg-gradient-to-br from-[#faf7f7] to-white sm:rounded-l-none sm:rounded-r-2xl">
@@ -365,7 +366,7 @@ function QuickViewDialog({
                 const img = e.currentTarget;
                 if (img.src !== PLACEHOLDER_IMAGE) img.src = PLACEHOLDER_IMAGE;
               }}
-              className="aspect-square w-full object-contain p-6"
+              className="aspect-[16/10] w-full object-contain p-4 sm:aspect-square sm:p-6"
             />
             {badge && (
               <span
@@ -521,138 +522,6 @@ function QuickViewDialog({
 }
 
 /* ------------------------------------------------------------------ */
-/*  Compare tray + modal (section-local, existing feature)             */
-/* ------------------------------------------------------------------ */
-
-function CompareDialog({
-  open,
-  onOpenChange,
-  products,
-  onRemove,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  products: StoreProduct[];
-  onRemove: (p: StoreProduct) => void;
-}) {
-  const rows: Array<{ label: string; render: (p: StoreProduct) => ReactNode }> = [
-    {
-      label: "المنتج",
-      render: (p) => (
-        <span className="font-display text-sm font-bold text-ink">{p.name}</span>
-      ),
-    },
-    { label: "العلامة", render: (p) => p.brand || p.category },
-    { label: "الحالة", render: (p) => p.condition || "جديد" },
-    {
-      label: "السعر",
-      render: (p) => (
-        <span className="font-display font-black text-brand">
-          {formatIQD(p.price)}
-        </span>
-      ),
-    },
-    {
-      label: "السعر القديم",
-      render: (p) =>
-        p.oldPrice ? (
-          <span className="text-ink/40 line-through">{formatIQD(p.oldPrice)}</span>
-        ) : (
-          "—"
-        ),
-    },
-    {
-      label: "المواصفات",
-      render: (p) =>
-        p.specs.length > 0 ? (
-          <ul className="space-y-1">
-            {p.specs.slice(0, 5).map((s, i) => (
-              <li
-                key={i}
-                className="flex items-center gap-1.5 text-xs leading-tight text-ink/70"
-              >
-                <span className="size-1 shrink-0 rounded-full bg-gold" />
-                <span className="line-clamp-2">{s}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          "—"
-        ),
-    },
-  ];
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl">
-        <DialogHeader>
-          <DialogTitle className="font-display flex items-center gap-2 text-ink">
-            <Scale className="size-5 text-gold" />
-            مقارنة المنتجات
-          </DialogTitle>
-        </DialogHeader>
-        <div className="max-h-[70vh] overflow-auto">
-          {products.length === 0 ? (
-            <p className="py-12 text-center text-sm text-ink/55">
-              لا توجد منتجات للمقارنة بعد — اختر منتجين أو أكثر من قسم المنتجات.
-            </p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[560px] border-collapse text-sm">
-                <thead>
-                  <tr>
-                    <th className="w-28 border-b border-ink/8 p-2 text-start align-top text-xs font-bold text-ink/55">
-                      المنتج
-                    </th>
-                    {products.map((p) => (
-                      <th key={p.id} className="border-b border-ink/8 p-2 align-top">
-                        <div className="relative mx-auto w-24 overflow-hidden rounded-xl border border-ink/8 bg-white shadow-soft">
-                          <img
-                            src={p.image}
-                            alt={p.name}
-                            loading="lazy"
-                            className="aspect-square w-full object-contain p-1"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => onRemove(p)}
-                            aria-label="إزالة من المقارنة"
-                            className="absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-white/90 text-ink/60 shadow-soft transition-colors hover:text-brand"
-                          >
-                            <X className="size-3" />
-                          </button>
-                        </div>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => (
-                    <tr key={row.label}>
-                      <td className="border-b border-ink/5 p-2 align-top text-xs font-bold text-ink/55">
-                        {row.label}
-                      </td>
-                      {products.map((p) => (
-                        <td
-                          key={p.id}
-                          className="border-b border-ink/5 p-2 align-top text-xs text-ink/80"
-                        >
-                          {row.render(p)}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-/* ------------------------------------------------------------------ */
 /*  The section                                                        */
 /* ------------------------------------------------------------------ */
 
@@ -679,9 +548,13 @@ export default function ProductsSection({
   const data = useQuery(api.products.publicList);
   const docs = useMemo(() => (data?.products ?? []) as Doc<"products">[], [data]);
   const [activeBrand, setActiveBrand] = useState<string | null>(null);
-  const [compare, setCompare] = useState<StoreProduct[]>([]);
-  const [compareOpen, setCompareOpen] = useState(false);
   const [quickView, setQuickView] = useState<StoreProduct | null>(null);
+  const {
+    items: compare,
+    toggle: toggleCompare,
+    clear: clearCompare,
+  } = useCompare();
+  const navigate = useNavigate();
 
   /** Section products. For the match-all rule (homepage «المنتجات») this is
    *  EVERY uploaded product — no category filter, no admin picks, no cap. */
@@ -742,25 +615,6 @@ export default function ProductsSection({
     const sorted = sortForRule(rule, list);
     return rule.matchAll ? sorted : sorted.slice(0, config.maxCount ?? 12);
   }, [matched, activeBrand, rule, config.maxCount]);
-
-  const toggleCompare = useCallback((p: StoreProduct) => {
-    setCompare((prev) => {
-      if (prev.some((x) => x.id === p.id)) {
-        toast.info("أُزيل من المقارنة", { description: p.name });
-        return prev.filter((x) => x.id !== p.id);
-      }
-      if (prev.length >= 4) {
-        toast.error("حد المقارنة 4 منتجات", {
-          description: "أزل أحد المنتجات لإضافة منتج جديد.",
-        });
-        return prev;
-      }
-      toast.success("أُضيف إلى المقارنة", { description: p.name });
-      return [...prev, p];
-    });
-  }, []);
-
-  const clearCompare = useCallback(() => setCompare([]), []);
 
   // CMS visibility: the section only renders when enabled in لوحة التحكم.
   if (!config.enabled) return null;
@@ -911,17 +765,12 @@ export default function ProductsSection({
           </FadeUp>
         )}
 
-        <CompareDialog
-          open={compareOpen}
-          onOpenChange={setCompareOpen}
-          products={compare}
-          onRemove={toggleCompare}
-        />
         <QuickViewDialog product={quickView} onClose={() => setQuickView(null)} />
       </div>
 
       {/* Dedicated compare dock — fixed at the bottom, always reachable while
-          comparing. Shows every compared device with its thumbnail. */}
+          comparing. «قارن الآن» opens the dedicated /compare page where the
+          customer picks devices and compares them side-by-side. */}
       {compare.length > 0 && (
         <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4 sm:bottom-6">
           <div className="pointer-events-auto flex max-w-full items-center gap-3 rounded-2xl border border-gold/30 bg-white/95 py-2 pr-3 pl-2 shadow-lift backdrop-blur">
@@ -953,7 +802,7 @@ export default function ProductsSection({
             </span>
             <button
               type="button"
-              onClick={() => setCompareOpen(true)}
+              onClick={() => navigate("/compare")}
               className="btn-shine flex shrink-0 items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-xs font-bold text-white shadow-brand transition-all hover:bg-brand-deep active:scale-95"
             >
               <Scale className="size-3.5" />
