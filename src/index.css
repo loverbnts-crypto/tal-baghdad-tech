@@ -362,3 +362,168 @@
     }
   }
 }
+
+/* ================================================================== */
+/*  Night mode (الوضع الليلي) — toggled by the moon/sun button in     */
+/*  the navbar (html.dark). Flips the storefront palette: warm        */
+/*  charcoal surfaces, light text, brighter brand/gold accents.       */
+/* ================================================================== */
+html.dark {
+  color-scheme: dark;
+}
+html.dark body {
+  background-color: #0c0f14;
+  color: #e8e6e1;
+}
+
+/* Surfaces (cards, drawers, sticky bars) */
+html.dark .bg-white {
+  background-color: #161a21;
+}
+html.dark .bg-white\/90 {
+  background-color: rgb(22 26 33 / 0.92);
+}
+html.dark .bg-white\/95 {
+  background-color: rgb(22 26 33 / 0.95);
+}
+html.dark .bg-white\/85 {
+  background-color: rgb(22 26 33 / 0.88);
+}
+html.dark .bg-white\/80 {
+  background-color: rgb(22 26 33 / 0.82);
+}
+html.dark .bg-white\/70 {
+  background-color: rgb(22 26 33 / 0.75);
+}
+html.dark .bg-white\/60 {
+  background-color: rgb(22 26 33 / 0.65);
+}
+
+/* Light-gray sections */
+html.dark .bg-mist {
+  background-color: #0f1319;
+}
+html.dark .bg-mist\/50 {
+  background-color: rgb(15 19 25 / 0.5);
+}
+html.dark .bg-mist\/60 {
+  background-color: rgb(15 19 25 / 0.6);
+}
+html.dark .bg-mist\/40 {
+  background-color: rgb(15 19 25 / 0.4);
+}
+html.dark .bg-mist\/30 {
+  background-color: rgb(15 19 25 / 0.3);
+}
+
+/* Ink text — all opacity levels */
+html.dark .text-ink {
+  color: #e8e6e1;
+}
+html.dark .text-ink\/80 {
+  color: rgb(232 230 225 / 0.8);
+}
+html.dark .text-ink\/70 {
+  color: rgb(232 230 225 / 0.7);
+}
+html.dark .text-ink\/60 {
+  color: rgb(232 230 225 / 0.62);
+}
+html.dark .text-ink\/55 {
+  color: rgb(232 230 225 / 0.55);
+}
+html.dark .text-ink\/45 {
+  color: rgb(232 230 225 / 0.45);
+}
+html.dark .text-ink\/40 {
+  color: rgb(232 230 225 / 0.4);
+}
+html.dark .text-ink\/35 {
+  color: rgb(232 230 225 / 0.35);
+}
+html.dark .text-ink\/30 {
+  color: rgb(232 230 225 / 0.3);
+}
+
+/* Brand + gold accents — brighter so they read on dark */
+html.dark .text-brand {
+  color: #e05252;
+}
+html.dark .text-brand-deep {
+  color: #e56a6a;
+}
+html.dark .text-gold-deep {
+  color: #e8ca6d;
+}
+html.dark .bg-brand\/10 {
+  background-color: rgb(198 40 40 / 0.24);
+}
+html.dark .bg-brand\/15 {
+  background-color: rgb(198 40 40 / 0.28);
+}
+html.dark .bg-brand\/5 {
+  background-color: rgb(198 40 40 / 0.15);
+}
+html.dark .bg-gold\/10 {
+  background-color: rgb(212 175 55 / 0.2);
+}
+html.dark .bg-gold\/15 {
+  background-color: rgb(212 175 55 / 0.24);
+}
+html.dark .bg-gold\/40 {
+  background-color: rgb(212 175 55 / 0.4);
+}
+
+/* Borders + fills derived from ink */
+html.dark .border-ink\/5 {
+  border-color: rgb(232 230 225 / 0.07);
+}
+html.dark .border-ink\/8 {
+  border-color: rgb(232 230 225 / 0.1);
+}
+html.dark .border-ink\/10 {
+  border-color: rgb(232 230 225 / 0.13);
+}
+html.dark .border-ink\/15 {
+  border-color: rgb(232 230 225 / 0.18);
+}
+html.dark .border-ink\/20 {
+  border-color: rgb(232 230 225 / 0.2);
+}
+html.dark .border-ink\/40 {
+  border-color: rgb(232 230 225 / 0.4);
+}
+html.dark .bg-ink\/5 {
+  background-color: rgb(232 230 225 / 0.06);
+}
+html.dark .bg-ink\/8 {
+  background-color: rgb(232 230 225 / 0.09);
+}
+html.dark .bg-ink\/10 {
+  background-color: rgb(232 230 225 / 0.12);
+}
+html.dark .bg-ink\/85 {
+  background-color: #0c0f14;
+}
+
+/* Glass navbar */
+html.dark .glass {
+  background: rgb(15 19 25 / 0.78);
+  border-color: rgb(232 230 225 / 0.12);
+}
+
+/* Dialog / sheet backdrop */
+html.dark [data-slot="dialog-overlay"] {
+  background: rgb(0 0 0 / 0.72);
+}
+
+/* Scrollbar on dark */
+html.dark ::-webkit-scrollbar-track {
+  background: #0f1319;
+}
+html.dark ::-webkit-scrollbar-thumb {
+  border-color: #0f1319;
+}
+html.dark * {
+  scrollbar-color: #c62828 #0f1319;
+}

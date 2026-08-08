@@ -67,7 +67,8 @@ import { toast } from "sonner";
 /*  shared, localStorage-backed store. Entry points to the dedicated   */
 /*  /compare page are the navbar ⚖ button and the card ⚖ toggle —      */
 /*  there is NO floating bar on the page. The eye button opens a       */
-/*  quick view that is horizontal on desktop and fits phones.          */
+/*  COMPACT quick view: horizontal on desktop, phone-fitting with      */
+/*  internal scrolling.                                                */
 /* ------------------------------------------------------------------ */
 
 /** Tiny keyword → icon map for the four spec lines (icons only, the
@@ -331,11 +332,9 @@ function ProductsCardSkeleton() {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Quick view modal — the eye button opens real device details.      */
-/*                                                                     */
-/*  Layout uses ONLY core Tailwind utilities plus an inline max-height */
-/*  so the modal is guaranteed to be: horizontal (image | details) on  */
-/*  desktop, and phone-height fitting with internal scrolling.        */
+/*  Compact quick view modal — the eye button opens device details.   */
+/*  Small on purpose: horizontal (image | details) on desktop, and on  */
+/*  phones it fits the screen height with internal scrolling.         */
 /* ------------------------------------------------------------------ */
 
 function QuickViewDialog({
@@ -359,8 +358,8 @@ function QuickViewDialog({
   return (
     <Dialog open={!!product} onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        className="w-full max-w-3xl overflow-hidden p-0 sm:max-w-3xl sm:p-0"
-        style={{ maxHeight: "min(90vh, 880px)" }}
+        className="w-full max-w-2xl overflow-hidden p-0 sm:max-w-2xl sm:p-0"
+        style={{ maxHeight: "min(85vh, 620px)" }}
       >
         <div className="flex max-h-full flex-col overflow-y-auto sm:flex-row sm:overflow-hidden">
           {/* Image side */}
@@ -372,12 +371,12 @@ function QuickViewDialog({
                 const img = e.currentTarget;
                 if (img.src !== PLACEHOLDER_IMAGE) img.src = PLACEHOLDER_IMAGE;
               }}
-              className="aspect-square w-full object-contain p-4 sm:p-6"
+              className="aspect-square w-full object-contain p-3 sm:p-4"
             />
             {badge && (
               <span
                 className={cn(
-                  "absolute top-3 left-3 rounded-full px-3 py-1 text-[11px] font-black shadow-soft",
+                  "absolute top-2.5 left-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-black shadow-soft",
                   badge.className,
                 )}
               >
@@ -386,7 +385,7 @@ function QuickViewDialog({
             )}
             {outOfStock && (
               <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/70 backdrop-blur-[2px]">
-                <span className="rounded-full bg-brand px-4 py-1.5 text-xs font-bold text-white shadow-brand">
+                <span className="rounded-full bg-brand px-3 py-1 text-[10px] font-bold text-white shadow-brand">
                   نفذت الكمية
                 </span>
               </div>
@@ -394,44 +393,44 @@ function QuickViewDialog({
           </div>
 
           {/* Details side */}
-          <div className="flex min-w-0 flex-1 flex-col overflow-y-auto p-6 sm:p-8">
+          <div className="flex min-w-0 flex-1 flex-col overflow-y-auto p-5 sm:p-6">
             {/* معرفة المزيد — top-left action that opens the full product page */}
-            <div className="mb-3 flex justify-end">
+            <div className="mb-2.5 flex justify-end">
               <button
                 type="button"
                 onClick={() => {
                   onClose();
                   navigate(`/product/${product.id}`);
                 }}
-                className="group inline-flex items-center gap-1.5 rounded-full border border-ink/10 px-3.5 py-1.5 text-xs font-bold text-ink/60 transition-all hover:border-gold hover:text-gold-deep active:scale-95"
+                className="group inline-flex items-center gap-1 rounded-full border border-ink/10 px-3 py-1 text-[11px] font-bold text-ink/60 transition-all hover:border-gold hover:text-gold-deep active:scale-95"
               >
-                <ArrowLeft className="size-3.5 transition-transform group-hover:-translate-x-0.5" />
+                <ArrowLeft className="size-3 transition-transform group-hover:-translate-x-0.5" />
                 معرفة المزيد
               </button>
             </div>
 
             <DialogHeader className="text-start">
-              <p className="text-[11px] font-bold tracking-wide text-gold-deep">
+              <p className="text-[10px] font-bold tracking-wide text-gold-deep">
                 {product.brand || product.category}
               </p>
-              <DialogTitle className="font-display text-xl font-extrabold leading-snug text-ink sm:text-2xl">
+              <DialogTitle className="font-display text-lg font-extrabold leading-snug text-ink sm:text-xl">
                 {product.name}
               </DialogTitle>
             </DialogHeader>
 
             {/* Category + condition chips */}
-            <div className="mt-3 flex flex-wrap gap-2">
-              <span className="rounded-full bg-brand/10 px-3 py-1 text-[11px] font-bold text-brand-deep">
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-[10px] font-bold text-brand-deep">
                 {product.category}
               </span>
               {isUsed && (
-                <span className="rounded-full bg-ink/85 px-3 py-1 text-[11px] font-bold text-white">
+                <span className="rounded-full bg-ink/85 px-2.5 py-0.5 text-[10px] font-bold text-white">
                   {product.condition}
                 </span>
               )}
               <span
                 className={cn(
-                  "rounded-full px-3 py-1 text-[11px] font-bold",
+                  "rounded-full px-2.5 py-0.5 text-[10px] font-bold",
                   status === "out_of_stock"
                     ? "bg-brand/10 text-brand"
                     : status === "low_stock"
@@ -448,12 +447,12 @@ function QuickViewDialog({
             </div>
 
             {/* Price */}
-            <div className="mt-5 flex flex-wrap items-end gap-x-2.5 gap-y-1">
-              <span className="font-display text-3xl font-black tracking-tight text-brand">
+            <div className="mt-4 flex flex-wrap items-end gap-x-2 gap-y-0.5">
+              <span className="font-display text-2xl font-black tracking-tight text-brand">
                 {formatIQD(product.price)}
               </span>
               {product.oldPrice && product.oldPrice > product.price && (
-                <span className="mb-1 text-sm text-ink/35 line-through">
+                <span className="mb-1 text-xs text-ink/35 line-through">
                   {formatIQD(product.oldPrice)}
                 </span>
               )}
@@ -461,16 +460,16 @@ function QuickViewDialog({
 
             {/* Key specs — real DB values */}
             {product.specs.length > 0 && (
-              <ul className="mt-5 space-y-2">
-                {product.specs.slice(0, 6).map((spec, i) => {
+              <ul className="mt-4 space-y-1.5">
+                {product.specs.slice(0, 5).map((spec, i) => {
                   const Icon = specIcon(spec);
                   return (
                     <li
                       key={i}
-                      className="flex items-center gap-2 text-sm text-ink/70"
+                      className="flex items-center gap-1.5 text-xs text-ink/70"
                     >
-                      <Icon className="size-4 shrink-0 text-gold" strokeWidth={2.1} />
-                      <span>{spec}</span>
+                      <Icon className="size-3.5 shrink-0 text-gold" strokeWidth={2.1} />
+                      <span className="truncate">{spec}</span>
                     </li>
                   );
                 })}
@@ -478,13 +477,13 @@ function QuickViewDialog({
             )}
 
             {product.description && (
-              <p className="mt-4 line-clamp-3 text-xs leading-relaxed text-ink/55">
+              <p className="mt-3 line-clamp-2 text-[11px] leading-relaxed text-ink/55">
                 {product.description}
               </p>
             )}
 
             {/* Actions */}
-            <div className="mt-auto pt-6">
+            <div className="mt-auto pt-5">
               <div className="flex gap-2">
                 <button
                   type="button"
@@ -498,13 +497,13 @@ function QuickViewDialog({
                   }}
                   disabled={outOfStock}
                   className={cn(
-                    "btn-shine flex h-11 flex-1 items-center justify-center gap-2 rounded-full text-sm font-bold transition-all active:scale-95",
+                    "btn-shine flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full text-xs font-bold transition-all active:scale-95",
                     outOfStock
                       ? "bg-ink/10 text-ink/40"
                       : "bg-brand text-white shadow-brand hover:-translate-y-0.5 hover:bg-brand-deep",
                   )}
                 >
-                  <ShoppingCart className="size-4" />
+                  <ShoppingCart className="size-3.5" />
                   {outOfStock ? "غير متوفر" : "أضف للسلة"}
                 </button>
                 <button
@@ -513,13 +512,13 @@ function QuickViewDialog({
                   aria-label={liked ? "إزالة من المفضلة" : "أضف إلى المفضلة"}
                   aria-pressed={liked}
                   className={cn(
-                    "flex size-11 shrink-0 items-center justify-center rounded-full border-2 transition-all hover:scale-105 active:scale-90",
+                    "flex size-10 shrink-0 items-center justify-center rounded-full border-2 transition-all hover:scale-105 active:scale-90",
                     liked
                       ? "border-brand bg-brand/10 text-brand"
                       : "border-ink/15 text-ink/60 hover:border-brand/50 hover:text-brand",
                   )}
                 >
-                  <Heart className={cn("size-4.5", liked && "fill-brand")} />
+                  <Heart className={cn("size-4", liked && "fill-brand")} />
                 </button>
               </div>
             </div>
