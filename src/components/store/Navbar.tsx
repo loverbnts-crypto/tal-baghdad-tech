@@ -9,6 +9,7 @@ import { useQuery } from "convex/react";
 import {
   Heart,
   Menu,
+  Scale,
   Search,
   ShoppingCart,
   User,
@@ -22,6 +23,7 @@ const NAV_LINKS: ({ href: string; label: string; page?: boolean })[] = [
   { href: "#home", label: "الرئيسية" },
   { href: "#categories", label: "الأقسام" },
   { href: "#products", label: "المنتجات" },
+  { href: "/compare", label: "المقارنة", page: true },
   { href: "/installments", label: "التقسيط", page: true },
   { href: "/repair", label: "الصيانة", page: true },
   { href: "/warranty", label: "الضمان", page: true },
@@ -135,6 +137,16 @@ export default function Navbar() {
               className="w-44 rounded-full border border-ink/10 bg-white py-2.5 pr-10 pl-4 text-sm text-ink shadow-soft transition-all duration-300 outline-none placeholder:text-ink/35 focus:w-56 focus:border-brand/40 focus:ring-2 focus:ring-brand/15"
             />
           </form>
+
+          {/* Compare — dedicated place, always reachable */}
+          <button
+            type="button"
+            onClick={() => navigate("/compare")}
+            aria-label="مقارنة المنتجات"
+            className="relative flex size-10 items-center justify-center rounded-full border border-ink/10 bg-white/80 text-ink transition-all hover:border-gold hover:text-brand-deep hover:shadow-gold active:scale-90"
+          >
+            <Scale className="size-4.5" />
+          </button>
 
           {/* Wishlist — real count from Convex, opens the wishlist page */}
           <button
