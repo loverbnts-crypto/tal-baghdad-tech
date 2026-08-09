@@ -78,23 +78,23 @@ function Logo({ settings, onHome }: { settings: CmsSettings; onHome: () => void 
       type="button"
       onClick={onHome}
       aria-label="العودة إلى الرئيسية"
-      className="group flex shrink-0 cursor-pointer items-center gap-3.5 text-start"
+      className="group flex shrink-0 cursor-pointer items-center gap-4 text-start"
     >
       <img
         src={logoUrl}
         alt={name}
-        className="size-11 shrink-0 rounded-full object-contain shadow-soft ring-1 ring-gold/40 transition-all duration-300 group-hover:scale-105 group-hover:shadow-brand-gold"
+        className="size-14 shrink-0 rounded-full object-contain shadow-soft ring-2 ring-gold/50 transition-all duration-300 group-hover:scale-105 group-hover:shadow-brand-gold"
       />
       {/* Visible gold divider so the wordmark never fuses with the emblem */}
       <span
         aria-hidden="true"
-        className="hidden h-10 w-px shrink-0 rounded-full bg-gold/70 sm:block"
+        className="hidden h-12 w-px shrink-0 rounded-full bg-gold/70 sm:block"
       />
       <span className="hidden whitespace-nowrap leading-tight sm:block">
-        <span className="font-display block whitespace-nowrap text-lg font-extrabold tracking-tight text-ink">
+        <span className="font-display block whitespace-nowrap text-xl font-extrabold tracking-tight text-ink">
           {name}
         </span>
-        <span className="block whitespace-nowrap text-[10px] font-semibold tracking-[0.22em] text-gold-deep">
+        <span className="block whitespace-nowrap text-xs font-semibold tracking-[0.18em] text-gold-deep">
           {tagline}
         </span>
       </span>
