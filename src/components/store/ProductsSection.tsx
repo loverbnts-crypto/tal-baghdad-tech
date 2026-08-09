@@ -6,7 +6,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { FadeUp } from "@/components/store/Section";
+import { FadeUp, LineTitle } from "@/components/store/Section";
 import { useCart } from "@/lib/cart";
 import { useCompare } from "@/lib/compare";
 import { formatIQD, type StoreProduct } from "@/lib/store-data";
@@ -52,7 +52,7 @@ import { useNavigate } from "react-router";
 import { toast } from "sonner";
 
 /* ------------------------------------------------------------------ */
-/*  ProductsSection — the ONE homepage product area.                  */
+/*  ProductsSection — the homepage product area.                      */
 /*                                                                     */
 /*  Cards follow the compact reference style (Alamani): small, tidy,   */
 /*  with the orange «ننصح به» ribbon on the devices that truly stand   */
@@ -515,6 +515,7 @@ export default function ProductsSection({
   preferredBrands = [],
   emptyIcon: EmptyIcon = Smartphone,
   tone = "white",
+  sectionId = "products",
 }: {
   config: StoreSectionConfig;
   rule: SectionRule;
@@ -526,6 +527,8 @@ export default function ProductsSection({
   /** Icon shown in the "no products" empty state. */
   emptyIcon?: LucideIcon;
   tone?: "white" | "mist";
+  /** Anchor id — distinct per section (products / accessories / …). */
+  sectionId?: string;
 }) {
   const data = useQuery(api.products.publicList);
   const docs = useMemo(() => (data?.products ?? []) as Doc<"products">[], [data]);
@@ -533,8 +536,8 @@ export default function ProductsSection({
   const [quickView, setQuickView] = useState<StoreProduct | null>(null);
   const { items: compare, toggle: toggleCompare } = useCompare();
 
-  /** Section products. For the match-all rule (homepage «المنتجات») this is
-   *  EVERY uploaded product — no category filter, no admin picks, no cap. */
+  /** Section products filtered by the rule (category keywords). For the
+   *  match-all rule (homepage «المنتجات») this is EVERY uploaded product. */
   const matched = useMemo(() => {
     if (rule.matchAll) return docs;
     const byRule = docs.filter((p) => productMatchesRule(rule, p));
@@ -615,29 +618,18 @@ export default function ProductsSection({
 
   return (
     <section
-      id="products"
+      id={sectionId}
       className={cn(
         "scroll-mt-24 py-12 sm:py-14",
         tone === "mist" ? "bg-mist" : "bg-white",
       )}
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Compact centred title — thin gold divider lines + small circle */}
-        <FadeUp>
-          <div className="flex items-center justify-center gap-3 sm:gap-4">
-            <span className="h-px w-12 bg-gradient-to-l from-transparent via-gold/70 to-gold sm:w-16" />
-            <span className="size-1.5 rotate-45 rounded-[2px] bg-gold shadow-gold" />
-            <span className="h-px w-12 bg-gradient-to-r from-transparent via-gold/70 to-gold sm:w-16" />
-          </div>
-          <h2 className="font-display mt-3 text-center text-xl font-extrabold tracking-tight text-ink sm:text-2xl">
-            {title}
-          </h2>
-          {defaultSubtitle && (
-            <p className="mx-auto mt-1.5 max-w-xl text-center text-xs leading-relaxed text-ink/55 sm:text-sm">
-              {defaultSubtitle}
-            </p>
-          )}
-        </FadeUp>
+        {/* Compact centred title — the word between two gold lines */}
+        <LineTitle
+          title={title}
+          subtitle={defaultSubtitle}
+        />
 
         {/* Dynamic brand circles — one horizontal row, scrollable when long */}
         {isLoading ? (

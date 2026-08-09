@@ -98,6 +98,48 @@ export function SectionHeading({
   );
 }
 
+/* Section title between two thin gold lines — «———  الكلمة  ———»,
+ * replaces the old diamond flourish (the requested «word between the
+ * lines» style). */
+export function LineTitle({
+  title,
+  subtitle,
+  light = false,
+  className,
+}: {
+  title: ReactNode;
+  subtitle?: string;
+  light?: boolean;
+  className?: string;
+}) {
+  return (
+    <FadeUp className={className}>
+      <div className="flex items-center justify-center gap-3 sm:gap-4">
+        <span className="h-px w-12 bg-gradient-to-l from-transparent via-gold/70 to-gold sm:w-16" />
+        <h2
+          className={cn(
+            "font-display text-center text-xl font-extrabold tracking-tight sm:text-2xl",
+            light ? "text-white" : "text-ink",
+          )}
+        >
+          {title}
+        </h2>
+        <span className="h-px w-12 bg-gradient-to-r from-transparent via-gold/70 to-gold sm:w-16" />
+      </div>
+      {subtitle && (
+        <p
+          className={cn(
+            "mx-auto mt-2 max-w-xl text-center text-xs leading-relaxed sm:text-sm",
+            light ? "text-white/60" : "text-ink/55",
+          )}
+        >
+          {subtitle}
+        </p>
+      )}
+    </FadeUp>
+  );
+}
+
 /* Gold divider flourish — luxury accent with red ends */
 export function GoldDivider({ className }: { className?: string }) {
   return (

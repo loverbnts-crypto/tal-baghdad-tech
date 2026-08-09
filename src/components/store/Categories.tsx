@@ -1,6 +1,6 @@
 import { useStoreCategories } from "@/lib/storefront";
 import { ArrowLeft, Boxes } from "lucide-react";
-import { FadeUp, SectionHeading } from "./Section";
+import { FadeUp, LineTitle } from "./Section";
 
 export default function Categories() {
   const { categories, isLoading } = useStoreCategories();
@@ -8,19 +8,17 @@ export default function Categories() {
   return (
     <section id="categories" className="bg-mist py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <SectionHeading
-          compact
-          eyebrow="تسوق حسب الفئة"
+        <LineTitle
           title={
             <>
-              كل ما تحتاجه <span className="text-brand-gold-grad">تحت سقف واحد</span>
+              المنتجات
             </>
           }
           subtitle="أقسام متكاملة من أحدث الأجهزة والإكسسوارات الأصلية بضمان رسمي وأفضل سعر في السوق."
         />
 
         {isLoading ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7 lg:gap-4">
+          <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7 lg:gap-4">
             {Array.from({ length: 7 }).map((_, i) => (
               <div
                 key={i}
@@ -34,7 +32,7 @@ export default function Categories() {
           </div>
         ) : categories.length === 0 ? (
           <FadeUp>
-            <div className="mx-auto flex max-w-md flex-col items-center gap-4 rounded-3xl border border-dashed border-ink/15 bg-white px-6 py-14 text-center">
+            <div className="mx-auto mt-8 flex max-w-md flex-col items-center gap-4 rounded-3xl border border-dashed border-ink/15 bg-white px-6 py-14 text-center">
               <span className="flex size-16 items-center justify-center rounded-full bg-brand/10">
                 <Boxes className="size-7 text-brand-deep" />
               </span>
@@ -47,7 +45,7 @@ export default function Categories() {
             </div>
           </FadeUp>
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7 lg:gap-4">
+          <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7 lg:gap-4">
             {categories.map((cat, i) => (
               <FadeUp key={cat.id} delay={i * 0.06}>
                 <a

@@ -4,15 +4,15 @@ import { CartProvider } from "@/lib/cart";
 import { CompareProvider } from "@/lib/compare";
 import { StorefrontProvider } from "@/lib/storefront";
 import {
-  ALL_PRODUCTS_RULE,
   mergeStoreConfigs,
+  SECTION_RULES,
   STORE_SECTION_DEFAULTS,
   type StoreSectionConfig,
 } from "@/lib/store-sections";
 import { WishlistProvider } from "@/lib/wishlist";
 import { useQuery } from "convex/react";
 import { motion } from "framer-motion";
-import { Smartphone } from "lucide-react";
+import { Headphones, Smartphone } from "lucide-react";
 import { useEffect, useMemo } from "react";
 import CartDrawer from "@/components/store/CartDrawer";
 import Categories from "@/components/store/Categories";
@@ -64,15 +64,20 @@ export default function Landing() {
     [storeSectionsData],
   );
 
-  // ONE homepage product area: "المنتجات" — shows EVERY uploaded product
-  // (phones, laptops, accessories, anything) via the match-all rule, with
-  // dynamic brand circles + a single compact grid. The admin's config
-  // (visibility, title) still comes from لوحة التحكم via the typed
-  // `storeSections` table; while CMS data loads we fall back to the
+  // TWO product areas on the homepage:
+  //  - «الهواتف» — phones only (SECTION_RULES.phones), compact tidy grid.
+  //  - «الإكسسوارات» — accessories only (SECTION_RULES.accessories), the
+  //    SAME design; products added to the اكسسوارات category appear here
+  //    automatically (an empty state shows while there are none).
+  // Admin config (visibility, title) still comes from لوحة التحكم via the
+  // typed `storeSections` table; while CMS data loads we fall back to the
   // built-in default so the section never silently disappears.
   const phonesCfg =
     storeSections.find((c) => c.key === "phones") ??
     STORE_SECTION_DEFAULTS.find((c) => c.key === "phones");
+  const accessoriesCfg =
+    storeSections.find((c) => c.key === "accessories") ??
+    STORE_SECTION_DEFAULTS.find((c) => c.key === "accessories");
 
   useSeo(seo as CmsSeo);
 
@@ -91,21 +96,36 @@ export default function Landing() {
               <main>
                 <HeroSlider />
 
-                {/* كل ما تحتاجه تحت سقف واحد — categories box directly under
-                    the hero, before the products grid. */}
+                {/* المنتجات — categories box directly under the hero. */}
                 <Categories />
 
-                {/* The ONE products section — heading → dynamic brand circles
-                    → one compact grid showing every uploaded product, with
-                    the orange «ننصح به» ribbon on the standout devices. */}
+                {/* الهواتف — phones grid with the orange «ننصح به» ribbon
+                    on the standout devices. Keeps id="products" so the hero
+                    CTAs and category cards that link to #products still land
+                    on the main product grid. */}
                 {phonesCfg && (
                   <ProductsSection
                     config={phonesCfg}
-                    rule={ALL_PRODUCTS_RULE}
-                    defaultTitle="المنتجات"
-                    defaultSubtitle="كل منتجاتنا الأصلية في مكان واحد — هواتف، لابتوبات، أجهزة ألعاب وإكسسوارات بضمان رسمي وأفضل الأسعار"
+                    rule={SECTION_RULES.phones}
+                    defaultTitle="الهواتف"
+                    defaultSubtitle="أحدث الهواتف الذكية الأصلية 100% بضمان رسمي وأفضل الأسعار"
                     emptyIcon={Smartphone}
                     tone="white"
+                    sectionId="products"
+                  />
+                )}
+
+                {/* الإكسسوارات — the same exact tidy section; fills up
+                    automatically once accessories are added to the store. */}
+                {accessoriesCfg && (
+                  <ProductsSection
+                    config={accessoriesCfg}
+                    rule={SECTION_RULES.accessories}
+                    defaultTitle="الإكسسوارات"
+                    defaultSubtitle="سماعات، شواحن، أغطية وإكسسوارات أصلية تناسب جهازك"
+                    emptyIcon={Headphones}
+                    tone="white"
+                    sectionId="accessories"
                   />
                 )}
 
