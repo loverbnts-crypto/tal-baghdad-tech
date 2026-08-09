@@ -8,6 +8,7 @@ import { useWishlist } from "@/lib/wishlist";
 import { useQuery } from "convex/react";
 import {
   Heart,
+  Home,
   Menu,
   Moon,
   Scale,
@@ -18,7 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 const NAV_LINKS: ({ href: string; label: string; page?: boolean })[] = [
@@ -68,18 +69,23 @@ function useThemeToggle() {
   return { dark, toggle };
 }
 
-function Logo({ settings }: { settings: CmsSettings }) {
+function Logo({ settings, onHome }: { settings: CmsSettings; onHome: () => void }) {
   const logoUrl = settings.logo?.url || "/logo.png";
   const name = settings.siteName || CMS_DEFAULTS.settings.siteName;
   const tagline = settings.tagline || CMS_DEFAULTS.settings.tagline;
   return (
-    <a href="#home" className="group flex items-center gap-2.5">
+    <button
+      type="button"
+      onClick={onHome}
+      aria-label="العودة إلى الرئيسية"
+      className="group flex cursor-pointer items-center gap-2.5 text-start"
+    >
       <img
         src={logoUrl}
         alt={name}
         className="size-11 shrink-0 rounded-full object-contain shadow-soft ring-1 ring-gold/40 transition-all duration-300 group-hover:scale-105 group-hover:shadow-brand-gold"
       />
-      <span className="leading-tight">
+      <span className="hidden leading-tight sm:block">
         <span className="font-display block text-lg font-extrabold tracking-tight text-brand-deep">
           {name}
         </span>
@@ -87,7 +93,7 @@ function Logo({ settings }: { settings: CmsSettings }) {
           {tagline}
         </span>
       </span>
-    </a>
+    </button>
   );
 }
 
@@ -100,6 +106,8 @@ export default function Navbar() {
   const { searchQuery, setSearchQuery } = useStorefront();
   const { isAuthenticated, isLoading } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isHome = location.pathname === "/";
   const content = useQuery(api.cms.publicContent);
   const settings = content?.settings ?? CMS_DEFAULTS.settings;
 
@@ -109,6 +117,43 @@ export default function Navbar() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  /** Home = the landing page top. From any subpage this navigates to "/";
+   *  when already on the landing page it smooth-scrolls to the top. */
+  const goHome = useCallback(() => {
+    if (location.pathname === "/") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    navigate("/");
+  }, [location.pathname, navigate]);
+
+  /** Anchor links (#products, #contact …) only exist on the landing page.
+   *  From a subpage we navigate to "/" first and the hash-scroll effect
+   *  below lands on the right section once the landing page is mounted. */
+  const goToHash = useCallback(
+    (hash: string) => {
+      if (location.pathname === "/") {
+        document.querySelector(hash)?.scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+      navigate(`/${hash}`);
+    },
+    [location.pathname, navigate],
+  );
+
+  /* After a client-side navigation to "/#…" the landing page mounts, then
+     this effect smooth-scrolls to the target section (the browser's native
+     hash jump would fire before the lazy route has rendered). */
+  useEffect(() => {
+    if (!location.hash) return;
+    const el = document.querySelector(location.hash);
+    if (!el) return;
+    const timer = window.setTimeout(() => {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [location.pathname, location.hash]);
 
   const goToAuth = () => navigate("/auth");
 
@@ -127,7 +172,20 @@ export default function Navbar() {
         )}
       />
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Logo settings={settings} />
+        {/* Home button (subpages) + logo — both always return to the store */}
+        <div className="flex min-w-0 items-center gap-2">
+          {!isHome && (
+            <button
+              type="button"
+              onClick={goHome}
+              aria-label="العودة إلى الرئيسية"
+              className="flex size-10 shrink-0 items-center justify-center rounded-full border border-ink/10 bg-white/80 text-ink transition-all hover:border-gold hover:text-brand-deep hover:shadow-gold active:scale-90"
+            >
+              <Home className="size-4.5" />
+            </button>
+          )}
+          <Logo settings={settings} onHome={goHome} />
+        </div>
 
         {/* Desktop nav */}
         <nav className="hidden items-center gap-1 lg:flex" aria-label="القائمة الرئيسية">
@@ -145,6 +203,10 @@ export default function Navbar() {
               <a
                 key={link.href}
                 href={link.href}
+                onClick={(e) => {
+                  e.preventDefault();
+                  goToHash(link.href);
+                }}
                 className="group relative rounded-full px-3.5 py-2 text-sm font-medium text-ink/70 transition-colors hover:text-ink"
               >
                 {link.label}
@@ -274,7 +336,7 @@ export default function Navbar() {
             <SheetContent side="left" className="w-80 border-none bg-white p-0">
               <SheetTitle className="sr-only">قائمة التنقل</SheetTitle>
               <div className="flex items-center justify-between border-b border-ink/5 p-5">
-                <Logo settings={settings} />
+                <Logo settings={settings} onHome={goHome} />
               </div>
               <nav className="flex flex-col gap-1 p-4" aria-label="قائمة الجوال">
                 {NAV_LINKS.map((link, i) =>
@@ -294,7 +356,11 @@ export default function Navbar() {
                     <a
                       key={link.href}
                       href={link.href}
-                      onClick={() => setMobileOpen(false)}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setMobileOpen(false);
+                        goToHash(link.href);
+                      }}
                       className="flex items-center justify-between rounded-xl px-4 py-3.5 text-base font-medium text-ink/80 transition-colors hover:bg-brand/10 hover:text-ink"
                     >
                       {link.label}

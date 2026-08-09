@@ -19,7 +19,7 @@ import Categories from "@/components/store/Categories";
 import Contact from "@/components/store/Contact";
 import FloatingWhatsApp from "@/components/store/FloatingWhatsApp";
 import Footer from "@/components/store/Footer";
-import HeroSlider from "@/components/store/HeroSlider";
+import HeroBanner from "@/components/store/Hero";
 import Installments from "@/components/store/Installments";
 import Navbar from "@/components/store/Navbar";
 import ProductsSection from "@/components/store/ProductsSection";
@@ -102,7 +102,7 @@ export default function Landing() {
             >
               <Navbar />
               <main>
-                <HeroSlider />
+                <HeroBanner />
 
                 {/* المنتجات — categories box directly under the hero. */}
                 <Categories />

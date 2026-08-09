@@ -212,7 +212,9 @@ function ComparePageContent() {
     >
       <Navbar />
 
-      <main className="mx-auto max-w-7xl px-4 pb-24 pt-8 sm:px-6 lg:px-8">
+      {/* pt-24 sm:pt-28 keeps the page title clear of the fixed navbar on
+          every screen size (the navbar wraps taller on small phones). */}
+      <main className="mx-auto max-w-7xl px-4 pb-24 pt-24 sm:px-6 lg:px-8 sm:pt-28">
         {/* Header */}
         <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div>
