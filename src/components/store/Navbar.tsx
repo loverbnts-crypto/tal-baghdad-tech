@@ -78,18 +78,23 @@ function Logo({ settings, onHome }: { settings: CmsSettings; onHome: () => void 
       type="button"
       onClick={onHome}
       aria-label="العودة إلى الرئيسية"
-      className="group flex cursor-pointer items-center gap-2.5 text-start"
+      className="group flex shrink-0 cursor-pointer items-center gap-3 text-start"
     >
       <img
         src={logoUrl}
         alt={name}
         className="size-11 shrink-0 rounded-full object-contain shadow-soft ring-1 ring-gold/40 transition-all duration-300 group-hover:scale-105 group-hover:shadow-brand-gold"
       />
-      <span className="hidden leading-tight sm:block">
-        <span className="font-display block text-lg font-extrabold tracking-tight text-brand-deep">
+      {/* Thin gold divider so the wordmark never fuses with the emblem */}
+      <span
+        aria-hidden="true"
+        className="hidden h-9 w-px shrink-0 bg-gradient-to-b from-transparent via-gold/60 to-transparent sm:block"
+      />
+      <span className="hidden whitespace-nowrap leading-tight sm:block">
+        <span className="font-display block whitespace-nowrap text-lg font-extrabold tracking-tight text-ink">
           {name}
         </span>
-        <span className="block text-[10px] font-medium tracking-widest text-gold-deep">
+        <span className="block whitespace-nowrap text-[10px] font-semibold tracking-[0.22em] text-gold-deep">
           {tagline}
         </span>
       </span>
@@ -161,7 +166,12 @@ export default function Navbar() {
     <header
       className={cn(
         "fixed inset-x-0 top-0 z-40 transition-all duration-300",
-        scrolled ? "glass py-2.5 shadow-soft" : "bg-white/90 py-4 backdrop-blur-md",
+        /* When scrolled we switch to a near-opaque surface so page content
+           (especially the big hero title under the bar) never shows through
+           and collides with the company name next to the logo. */
+        scrolled
+          ? "bg-white/95 py-2.5 shadow-soft backdrop-blur-md"
+          : "bg-white/90 py-4 backdrop-blur-md",
       )}
     >
       {/* Brand accent line on scroll — red → gold */}
@@ -188,16 +198,16 @@ export default function Navbar() {
         </div>
 
         {/* Desktop nav */}
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="القائمة الرئيسية">
+        <nav className="hidden items-center gap-0.5 lg:flex" aria-label="القائمة الرئيسية">
           {NAV_LINKS.map((link) =>
             link.page ? (
               <Link
                 key={link.href}
                 to={link.href}
-                className="group relative rounded-full px-3.5 py-2 text-sm font-medium text-ink/70 transition-colors hover:text-ink"
+                className="group relative rounded-full px-3 py-2 text-sm font-medium whitespace-nowrap text-ink/70 transition-colors hover:text-ink"
               >
                 {link.label}
-                <span className="absolute inset-x-3.5 -bottom-0.5 h-0.5 origin-center scale-x-0 rounded-full bg-brand-gold-grad transition-transform duration-300 group-hover:scale-x-100" />
+                <span className="absolute inset-x-3 -bottom-0.5 h-0.5 origin-center scale-x-0 rounded-full bg-brand-gold-grad transition-transform duration-300 group-hover:scale-x-100" />
               </Link>
             ) : (
               <a
@@ -207,10 +217,10 @@ export default function Navbar() {
                   e.preventDefault();
                   goToHash(link.href);
                 }}
-                className="group relative rounded-full px-3.5 py-2 text-sm font-medium text-ink/70 transition-colors hover:text-ink"
+                className="group relative rounded-full px-3 py-2 text-sm font-medium whitespace-nowrap text-ink/70 transition-colors hover:text-ink"
               >
                 {link.label}
-                <span className="absolute inset-x-3.5 -bottom-0.5 h-0.5 origin-center scale-x-0 rounded-full bg-brand-gold-grad transition-transform duration-300 group-hover:scale-x-100" />
+                <span className="absolute inset-x-3 -bottom-0.5 h-0.5 origin-center scale-x-0 rounded-full bg-brand-gold-grad transition-transform duration-300 group-hover:scale-x-100" />
               </a>
             ),
           )}
