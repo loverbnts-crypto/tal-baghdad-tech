@@ -181,9 +181,13 @@ export default function Navbar() {
           scrolled ? "scale-x-100 opacity-100" : "scale-x-0 opacity-0",
         )}
       />
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        {/* Home button (subpages) + logo — both always return to the store */}
-        <div className="flex min-w-0 items-center gap-2">
+      {/* Two explicit zones: the brand block (shrink-0, far right) and the
+          navigation (flex-1, uses every remaining pixel). The nav can never
+          shrink into or overlap the logo because the logo wrapper never
+          shrinks and the nav clips its own overflow if space runs out. */}
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        {/* RIGHT ZONE — brand block (fixed non-shrinking width) */}
+        <div className="flex shrink-0 items-center gap-2">
           {!isHome && (
             <button
               type="button"
@@ -197,17 +201,20 @@ export default function Navbar() {
           <Logo settings={settings} onHome={goHome} />
         </div>
 
-        {/* Desktop nav */}
-        <nav className="hidden items-center gap-0.5 lg:flex" aria-label="القائمة الرئيسية">
+        {/* NAVIGATION ZONE — fills the remaining width, never touches the logo */}
+        <nav
+          className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 overflow-x-auto lg:flex [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          aria-label="القائمة الرئيسية"
+        >
           {NAV_LINKS.map((link) =>
             link.page ? (
               <Link
                 key={link.href}
                 to={link.href}
-                className="group relative rounded-full px-2.5 py-2 text-sm font-medium whitespace-nowrap text-ink/70 transition-colors hover:text-ink"
+                className="group relative rounded-full px-2 py-2 text-[13px] font-medium whitespace-nowrap text-ink/70 transition-colors hover:text-ink"
               >
                 {link.label}
-                <span className="absolute inset-x-2.5 -bottom-0.5 h-0.5 origin-center scale-x-0 rounded-full bg-brand-gold-grad transition-transform duration-300 group-hover:scale-x-100" />
+                <span className="absolute inset-x-2 -bottom-0.5 h-0.5 origin-center scale-x-0 rounded-full bg-brand-gold-grad transition-transform duration-300 group-hover:scale-x-100" />
               </Link>
             ) : (
               <a
@@ -217,16 +224,17 @@ export default function Navbar() {
                   e.preventDefault();
                   goToHash(link.href);
                 }}
-                className="group relative rounded-full px-2.5 py-2 text-sm font-medium whitespace-nowrap text-ink/70 transition-colors hover:text-ink"
+                className="group relative rounded-full px-2 py-2 text-[13px] font-medium whitespace-nowrap text-ink/70 transition-colors hover:text-ink"
               >
                 {link.label}
-                <span className="absolute inset-x-2.5 -bottom-0.5 h-0.5 origin-center scale-x-0 rounded-full bg-brand-gold-grad transition-transform duration-300 group-hover:scale-x-100" />
+                <span className="absolute inset-x-2 -bottom-0.5 h-0.5 origin-center scale-x-0 rounded-full bg-brand-gold-grad transition-transform duration-300 group-hover:scale-x-100" />
               </a>
             ),
           )}
         </nav>
 
-        <div className="flex items-center gap-1.5">
+        {/* RIGHT-HAND ACTIONS — fixed width, never squeezed by the nav */}
+        <div className="flex shrink-0 items-center gap-1.5">
           {/* Search — live, filters the storefront grid */}
           <form
             role="search"
