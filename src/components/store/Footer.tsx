@@ -6,7 +6,7 @@ import {
   type CmsSettings,
 } from "@/convex/cmsDefaults";
 import { useQuery } from "convex/react";
-import { useStoreCategories } from "@/lib/storefront";
+import { STORE_CATEGORY_LINKS } from "@/lib/storefront";
 import {
   BadgeCheck,
   Clock,
@@ -38,7 +38,6 @@ const waLinkFor = (whatsapp: string, text: string) =>
   `https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`;
 
 export default function Footer() {
-  const { categories } = useStoreCategories();
   const content = useQuery(api.cms.publicContent);
 
   const settings: CmsSettings = content?.settings ?? CMS_DEFAULTS.settings;
@@ -132,17 +131,19 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Categories — from the database */}
+          {/* Categories — the four canonical store sections, always shown
+              even when a section has no products yet, each linking
+              straight to its own homepage section. */}
           <div>
             <h3 className="font-display flex items-center gap-2 text-sm font-extrabold tracking-wide text-ink">
               <span className="h-3.5 w-1 rounded-full bg-brand" />
               الأقسام
             </h3>
             <ul className="mt-5 space-y-3">
-              {categories.map((c) => (
-                <li key={c.id}>
+              {STORE_CATEGORY_LINKS.map((c) => (
+                <li key={c.href}>
                   <a
-                    href="#categories"
+                    href={c.href}
                     className="group inline-flex items-center gap-2 text-sm text-ink/55 transition-colors hover:text-brand-deep"
                   >
                     <span className="h-px w-3 bg-brand/50 transition-all duration-300 group-hover:w-5 group-hover:bg-gold" />

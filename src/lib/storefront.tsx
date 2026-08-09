@@ -125,6 +125,74 @@ export function useStoreCategories(): {
 }
 
 /* ------------------------------------------------------------------ */
+/*  Canonical store categories — ALWAYS shown in the category cards,   */
+/*  the footer «الأقسام» column and any other menu, even when a        */
+/*  section has no products yet. Each links to its own homepage        */
+/*  section anchor so the click lands exactly where the user expects.  */
+/* ------------------------------------------------------------------ */
+
+export interface StoreCategoryLink {
+  name: string;
+  icon: LucideIcon;
+  href: string;
+  /** Matches DB category names to tally the live product count. */
+  match: RegExp;
+}
+
+/** The four canonical storefront sections, in display order. */
+export const STORE_CATEGORY_LINKS: StoreCategoryLink[] = [
+  {
+    name: "الهواتف",
+    icon: Smartphone,
+    href: "#products",
+    match:
+      /هاتف|هواتف|جوال|جوالات|موبايل|موبايلات|آيفون|ايفون|سامسونج|شاومي|نوكيا|ريلمي|هونر|realme|honor|iphone|phone|mobile|smartphone/i,
+  },
+  {
+    name: "الحاسبات",
+    icon: Laptop,
+    href: "#laptops",
+    match:
+      /لابتوب|ابتوب|حاسوب|حواسيب|حاسبات|كمبيوتر|كمبيوترات|نوتبوك|ماك|ماك بوك|macbook|ديل|لينوفو|hp|asus|acer|msi|laptop|computer/i,
+  },
+  {
+    name: "الأجهزة اللوحية",
+    icon: Tablet,
+    href: "#tablets",
+    match:
+      /لوحي|لوحية|تابلت|تبليت|تيبلت|آيباد|ايباد|أيباد|ipad|tablet|galaxy tab/i,
+  },
+  {
+    name: "الألعاب والإكسسوارات",
+    icon: Gamepad2,
+    href: "#accessories",
+    match:
+      /ألعاب|العاب|بلاي|بليستيشن|غيم|غيمر|gaming|ps5|ps4|xbox|ننتندو|نينتندو|إكسسوار|اكسسوار|أكسسوار|ملحق|سماعة|سماعات|ساعة|ساعات|كابل|شاحن|جراب|قاعدة|باور|power|accessor|headphone|watch/i,
+  },
+];
+
+/** Live product count per canonical section (0 when empty). */
+export function useStoreCategoryCounts(): {
+  counts: Map<string, number>;
+  isLoading: boolean;
+} {
+  const { categories, isLoading } = useStoreCategories();
+  const counts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const link of STORE_CATEGORY_LINKS) {
+      const total = categories.reduce(
+        (sum, cat) =>
+          sum + (link.match.test(cat.name) ? parseInt(cat.count, 10) || 0 : 0),
+        0,
+      );
+      map.set(link.name, total);
+    }
+    return map;
+  }, [categories]);
+  return { counts, isLoading };
+}
+
+/* ------------------------------------------------------------------ */
 /*  Search context — the Navbar input drives the storefront grid       */
 /* ------------------------------------------------------------------ */
 
