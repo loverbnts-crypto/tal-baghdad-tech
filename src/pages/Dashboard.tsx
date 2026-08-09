@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/hooks/use-auth";
-import { LayoutDashboard, LogOut, Smartphone } from "lucide-react";
+import { LayoutDashboard, LogOut, Smartphone, Store } from "lucide-react";
 import { useNavigate } from "react-router";
 
 export default function Dashboard() {
@@ -25,15 +25,26 @@ export default function Dashboard() {
               مرحباً{user?.name ? `، ${user.name}` : " بك"} 👋
             </h1>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            className="cursor-pointer gap-2 self-start rounded-full"
-            onClick={handleSignOut}
-          >
-            <LogOut className="size-4" />
-            تسجيل الخروج
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="cursor-pointer gap-2 self-start rounded-full"
+              onClick={() => navigate("/")}
+            >
+              <Store className="size-4" />
+              العودة إلى المتجر
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="cursor-pointer gap-2 self-start rounded-full"
+              onClick={handleSignOut}
+            >
+              <LogOut className="size-4" />
+              تسجيل الخروج
+            </Button>
+          </div>
         </header>
 
         <Card className="rounded-3xl border-border/70 shadow-soft">
