@@ -3,7 +3,7 @@ import { RequireAdmin, RequireSection } from "@/components/RequireAdmin";
 import { RequireAuth } from "@/components/RequireAuth";
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { ConvexReactClient } from "convex/react";
-import React, { StrictMode, useEffect, lazy, Suspense } from "react";
+import React, { StrictMode, useEffect, useLayoutEffect, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router";
 import "./index.css";
@@ -183,6 +183,20 @@ function RouteSyncer() {
       { type: "iframe-route-change", path: location.pathname },
       "*",
     );
+  }, [location.pathname]);
+
+  /* Every internal navigation starts at the very top of the new page.
+     Declarative <BrowserRouter> does not restore scroll position, so a new
+     page used to mount at whatever offset the previous page was scrolled to —
+     that is why pages opened from the middle/bottom. `useLayoutEffect` fires
+     before paint, so the top of the destination page (header/navbar) is
+     visible immediately for: nav links, category links, product pages,
+     programmatic navigate() calls, and browser back/forward — all of which
+     change location.pathname. Hash-only navigation (in-page anchors like
+     #products) does not change the pathname and keeps its own smooth-scroll
+     behaviour. */
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
   }, [location.pathname]);
 
   useEffect(() => {
