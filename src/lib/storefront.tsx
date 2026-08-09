@@ -214,3 +214,43 @@ export function useStorefront(): StorefrontContextValue {
   if (!ctx) throw new Error("useStorefront must be used within a <StorefrontProvider>");
   return ctx;
 }
+
+/* ------------------------------------------------------------------ */
+/*  Tolerant search matching — the navbar query drives the grids       */
+/* ------------------------------------------------------------------ */
+
+/** Normalize Arabic/Latin text for forgiving search: strips diacritics
+ *  and tatweel, folds hamza/alef variants to plain «ا», and unifies تاء
+ *  مربوطة and ألف مقصورة so «ايفون» matches «آيفون» and both spellings
+ *  of «سامسونج» work. */
+export function normalizeForSearch(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g, "")
+    .replace(/[أإآا]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** True when the product matches the (already-normalized) search needle.
+ *  Searches the Arabic/Latin name, brand, category, description and every
+ *  spec line — so «256» finds «256GB» and «سامسونج» finds the brand. */
+export function productMatchesQuery(
+  p: Pick<Doc<"products">, "nameAr" | "nameEn" | "brand" | "category" | "description" | "specs">,
+  needle: string,
+): boolean {
+  if (!needle) return true;
+  const haystack = [
+    p.nameAr ?? "",
+    p.nameEn ?? "",
+    p.brand ?? "",
+    p.category ?? "",
+    p.description ?? "",
+    ...(p.specs ?? []),
+  ]
+    .map(normalizeForSearch)
+    .join(" ");
+  return haystack.includes(needle);
+}

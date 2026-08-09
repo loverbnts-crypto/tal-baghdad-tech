@@ -245,7 +245,11 @@ export default function Navbar() {
             role="search"
             onSubmit={(e) => {
               e.preventDefault();
-              document.querySelector("#products")?.scrollIntoView({ behavior: "smooth" });
+              /* With a query the results banner (#search-results) is shown
+                 above the filtered sections — scroll straight to it. With an
+                 empty query we just scroll to the products grid. */
+              const target = searchQuery.trim() ? "#search-results" : "#products";
+              document.querySelector(target)?.scrollIntoView({ behavior: "smooth" });
             }}
             className="relative hidden xl:block"
           >

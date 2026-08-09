@@ -18,9 +18,12 @@ import {
   type StoreSectionConfig,
 } from "@/lib/store-sections";
 import {
+  normalizeForSearch,
   PLACEHOLDER_IMAGE,
+  productMatchesQuery,
   storeStockStatus,
   toStoreProduct,
+  useStorefront,
 } from "@/lib/storefront";
 import { cn } from "@/lib/utils";
 import { useWishlist } from "@/lib/wishlist";
@@ -59,6 +62,11 @@ import { toast } from "sonner";
 /*  out (featured first, then the highest customer ratings). The eye   */
 /*  button opens a COMPACT quick view; compare lives in the shared     */
 /*  localStorage store with entry points in the navbar + card toggle.  */
+/*                                                                     */
+/*  Live search: the navbar query filters every section down to the    */
+/*  matching products (name, brand, category, specs…). Sections with   */
+/*  no matches hide themselves while searching, so the visitor lands   */
+/*  directly on the sections that contain their results.               */
 /* ------------------------------------------------------------------ */
 
 /** Tiny keyword → icon map for the four spec lines (icons only, the
@@ -537,6 +545,12 @@ export default function ProductsSection({
   const [quickView, setQuickView] = useState<StoreProduct | null>(null);
   const { items: compare, toggle: toggleCompare } = useCompare();
 
+  /* Live search — the navbar query filters this section down to the
+     products that actually match (name, brand, category, specs…). */
+  const { searchQuery, setSearchQuery } = useStorefront();
+  const searching = searchQuery.trim().length > 0;
+  const needle = searching ? normalizeForSearch(searchQuery) : "";
+
   /** Section products filtered by the rule (category keywords). For the
    *  match-all rule (homepage «المنتجات») this is EVERY uploaded product. */
   const matched = useMemo(() => {
@@ -550,11 +564,20 @@ export default function ProductsSection({
     return byRule;
   }, [docs, rule, config.productIds]);
 
+  /** Products of this section that match the active search query. */
+  const sectionProducts = useMemo(
+    () =>
+      needle
+        ? matched.filter((p) => productMatchesQuery(p, needle))
+        : matched,
+    [matched, needle],
+  );
+
   /** «ننصح به» picks — the devices that truly stand out. Featured products
    *  (مميز) always lead; the rest follow by highest rating, then most
    *  reviews as a tie-breaker. Capped so the ribbon stays exclusive. */
   const recommendedIds = useMemo(() => {
-    const ranked = [...matched].sort((a, b) => {
+    const ranked = [...sectionProducts].sort((a, b) => {
       const fa = a.featured ? 1 : 0;
       const fb = b.featured ? 1 : 0;
       if (fa !== fb) return fb - fa;
@@ -564,14 +587,14 @@ export default function ProductsSection({
       return (toStoreProduct(b).reviews ?? 0) - (toStoreProduct(a).reviews ?? 0);
     });
     return new Set(ranked.slice(0, 8).map((p) => p._id));
-  }, [matched]);
+  }, [sectionProducts]);
 
   /** Brands derived 100% from the DB — most products first, then alphabet.
    *  A brand with no products in this section never appears, and a new
    *  brand added to the database appears automatically. */
   const brandCounts = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const p of matched) {
+    for (const p of sectionProducts) {
       const b = productBrand(p);
       counts.set(b, (counts.get(b) ?? 0) + 1);
     }
@@ -584,7 +607,7 @@ export default function ProductsSection({
       })
       .map(([b]) => b);
     return [...pref, ...rest];
-  }, [matched, preferredBrands]);
+  }, [sectionProducts, preferredBrands]);
 
   /** Chips: always DB-derived for the match-all section; otherwise an admin
    *  brand list wins (CMS), falling back to the DB-derived set. */
@@ -602,19 +625,30 @@ export default function ProductsSection({
     }
   }, [chips, activeBrand]);
 
+  // A new search always starts from the «الكل» brand filter.
+  useEffect(() => {
+    if (searching) setActiveBrand(null);
+  }, [searching, needle]);
+
   const title = config.title?.trim() || defaultTitle || rule.title;
 
-  /** Visible products — the match-all rule shows EVERYTHING (no count cap). */
+  /** Visible products — the match-all rule shows EVERYTHING (no count cap);
+   *  while searching, every match is shown (no count cap) so the user sees
+   *  the full result set instead of a truncated grid. */
   const visible = useMemo(() => {
     const list = activeBrand
-      ? matched.filter((p) => productBrand(p) === activeBrand)
-      : matched;
+      ? sectionProducts.filter((p) => productBrand(p) === activeBrand)
+      : sectionProducts;
     const sorted = sortForRule(rule, list);
-    return rule.matchAll ? sorted : sorted.slice(0, config.maxCount ?? 12);
-  }, [matched, activeBrand, rule, config.maxCount]);
+    return rule.matchAll || searching
+      ? sorted
+      : sorted.slice(0, config.maxCount ?? 12);
+  }, [sectionProducts, activeBrand, rule, config.maxCount, searching]);
 
-  // CMS visibility: the section only renders when enabled in لوحة التحكم.
-  if (!config.enabled) return null;
+  // CMS visibility: the section only renders when enabled in لوحة التحكم,
+  // and while searching a section with no matches hides itself so the
+  // visitor lands directly on the sections that DO contain results.
+  if (!config.enabled || (searching && sectionProducts.length === 0)) return null;
   const isLoading = data === undefined;
 
   return (
