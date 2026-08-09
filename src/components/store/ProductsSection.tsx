@@ -67,6 +67,11 @@ import { toast } from "sonner";
 /*  matching products (name, brand, category, specs…). Sections with   */
 /*  no matches hide themselves while searching, so the visitor lands   */
 /*  directly on the sections that contain their results.               */
+/*                                                                     */
+/*  Mobile UX: below lg the products become a horizontal swipe rail    */
+/*  (scroll-snap, hidden scrollbar, the next card peeks in so visitors */
+/*  see there is more to swipe). The approved desktop grid renders     */
+/*  unchanged on lg: and up.                                           */
 /* ------------------------------------------------------------------ */
 
 /** Tiny keyword → icon map for the four spec lines (icons only, the
@@ -296,7 +301,7 @@ function ProductsCard({
 
 function ProductsCardSkeleton() {
   return (
-    <div className="animate-pulse overflow-hidden rounded-2xl border border-ink/5 bg-white p-2.5 shadow-soft">
+    <div className="animate-pulse flex h-full flex-col overflow-hidden rounded-2xl border border-ink/5 bg-white p-2.5 shadow-soft">
       <div className="flex items-start justify-between">
         <div className="h-4 w-14 rounded-md bg-orange-200/60" />
         <div className="size-7 rounded-full bg-ink/8" />
@@ -666,7 +671,9 @@ export default function ProductsSection({
           subtitle={defaultSubtitle}
         />
 
-        {/* Dynamic brand circles — one horizontal row, scrollable when long */}
+        {/* Dynamic brand circles — one horizontal row, scrollable when long.
+            On phones this is already a touch-swipe rail (hidden scrollbar);
+            the chips come from the DB/CMS, never hardcoded. */}
         {isLoading ? (
           <div className="mt-6 flex items-center justify-start gap-3 overflow-hidden lg:justify-center">
             {Array.from({ length: 6 }).map((_, i) => (
@@ -678,7 +685,7 @@ export default function ProductsSection({
           </div>
         ) : (
           <FadeUp delay={0.06}>
-            <div className="no-scrollbar mt-6 flex items-start justify-start gap-3 overflow-x-auto pb-1.5 lg:justify-center">
+            <div className="no-scrollbar mt-6 flex items-start justify-start gap-3 overflow-x-auto overscroll-x-contain pb-1.5 lg:justify-center">
               {/* ALL — active by default, brand accent */}
               <button
                 type="button"
@@ -730,13 +737,24 @@ export default function ProductsSection({
           </FadeUp>
         )}
 
-        {/* One compact responsive grid — 2 / 3 / 4 / 5 / 6 columns */}
+        {/* Products — on phones/tablets a horizontal swipe rail (scroll-snap,
+            hidden scrollbar, the next card peeks in); on desktop the approved
+            responsive grid, byte-identical to before. */}
         {isLoading ? (
-          <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
-            {Array.from({ length: 10 }).map((_, i) => (
-              <ProductsCardSkeleton key={i} />
-            ))}
-          </div>
+          <>
+            <div className="no-scrollbar -mx-4 mt-5 flex gap-3 overflow-x-auto overscroll-x-contain px-4 pb-2 sm:-mx-6 sm:px-6 lg:hidden">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="h-full w-[64%] shrink-0 sm:w-[44%] md:w-[34%]">
+                  <ProductsCardSkeleton />
+                </div>
+              ))}
+            </div>
+            <div className="mt-8 hidden grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+              {Array.from({ length: 10 }).map((_, i) => (
+                <ProductsCardSkeleton key={i} />
+              ))}
+            </div>
+          </>
         ) : matched.length === 0 ? (
           <div className="mt-8 flex flex-col items-center justify-center rounded-3xl border border-dashed border-ink/15 bg-mist/60 px-6 py-14 text-center">
             <span className="flex size-14 items-center justify-center rounded-full bg-white text-ink/40 shadow-soft">
@@ -770,7 +788,25 @@ export default function ProductsSection({
           </div>
         ) : (
           <FadeUp delay={0.1}>
-            <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+            {/* Mobile & tablet — horizontal swipe rail: cards snap cleanly
+                and the next card peeks in so visitors see there is more.
+                ~1.5 cards visible on phones, 2+ on tablets. */}
+            <div className="no-scrollbar -mx-4 mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-4 pb-2 sm:-mx-6 sm:px-6 lg:hidden">
+              {visible.map((p) => (
+                <div key={p._id} className="h-full w-[64%] shrink-0 snap-start sm:w-[44%] md:w-[34%]">
+                  <ProductsCard
+                    product={toStoreProduct(p)}
+                    recommended={recommendedIds.has(p._id)}
+                    isComparing={compare.some((c) => c.id === p._id)}
+                    onToggleCompare={toggleCompare}
+                    onQuickView={setQuickView}
+                  />
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop grid — unchanged */}
+            <div className="mt-8 hidden grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
               {visible.map((p) => (
                 <ProductsCard
                   key={p._id}

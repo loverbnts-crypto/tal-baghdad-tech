@@ -146,7 +146,10 @@ const TRUST = [
 ];
 
 /* Stacked feature chips on the hero text side — Tel Baghdad's promises,
-   shown on every slide like the reference storefront layout. */
+   shown on every slide like the reference storefront layout. On phones
+   they're hidden to keep the hero uncluttered — the trust strip directly
+   below already carries the same six promises (المنتجات الأصلية، أفضل
+   الأسعار، خدمة ما بعد البيع، توصيل سريع، الشحن، الدعم الفني). */
 const HERO_FEATURES = [
   { icon: BadgeCheck, label: "منتجات أصلية" },
   { icon: ShieldCheck, label: "ضمان رسمي" },
@@ -395,7 +398,7 @@ export default function HeroBanner() {
     <section id="home" className="relative overflow-hidden bg-white pt-24 sm:pt-28">
       {/* ---- Full-width hero slider ---- */}
       <div
-        className="relative h-[560px] overflow-hidden select-none sm:h-[600px] lg:h-[640px]"
+        className="relative h-[540px] overflow-hidden select-none sm:h-[600px] lg:h-[640px]"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
         onTouchStart={onTouchStart}
@@ -424,14 +427,17 @@ export default function HeroBanner() {
             <div className="pointer-events-none absolute bottom-0 left-1/3 size-72 rounded-full bg-brand/30 blur-[120px]" />
             <div className="bg-brand-gold-grad absolute inset-x-0 top-0 h-1 opacity-80" />
 
-            {/* Content */}
-            <div className="relative mx-auto flex h-full max-w-7xl flex-col justify-center gap-8 px-6 sm:px-10 lg:flex-row lg:items-center lg:justify-between lg:px-16">
+            {/* Content — on phones this is a compact vertical stack that
+                fits the viewport: smaller type, tighter gaps and a
+                scaled-down device visual. From sm: up it is the exact
+                approved desktop/tablet layout. */}
+            <div className="relative mx-auto flex h-full max-w-7xl flex-col justify-center gap-4 px-5 sm:gap-8 sm:px-10 lg:flex-row lg:items-center lg:justify-between lg:px-16">
               <div className="max-w-xl text-center lg:text-start">
                 <motion.span
                   initial={{ opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.5, delay: 0.1, ease: EASE }}
-                  className="glass-dark inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold text-gold-soft"
+                  className="glass-dark inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold text-gold-soft sm:px-4 sm:py-1.5 sm:text-sm"
                 >
                   <Sparkles className="size-4" />
                   {slide.eyebrow}
@@ -441,7 +447,7 @@ export default function HeroBanner() {
                   initial={{ opacity: 0, y: 22 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6, delay: 0.2, ease: EASE }}
-                  className="font-display mt-5 text-4xl font-black leading-[1.15] tracking-tight text-white drop-shadow-lg sm:text-5xl lg:text-6xl"
+                  className="font-display mt-3 text-3xl font-black leading-[1.15] tracking-tight text-white drop-shadow-lg sm:mt-5 sm:text-5xl lg:text-6xl"
                 >
                   {slide.title}{" "}
                   <span className="text-gold-brand-grad">{slide.highlight}</span>
@@ -451,17 +457,19 @@ export default function HeroBanner() {
                   initial={{ opacity: 0, y: 22 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6, delay: 0.3, ease: EASE }}
-                  className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-white/80 sm:text-base lg:mx-0"
+                  className="mx-auto mt-3 max-w-md text-xs leading-relaxed text-white/80 sm:mt-4 sm:text-base lg:mx-0"
                 >
                   {slide.subtitle}
                 </motion.p>
 
-                {/* Stacked feature chips — Tel Baghdad's promises */}
+                {/* Stacked feature chips — Tel Baghdad's promises. Hidden on
+                    phones to keep the slider uncluttered (the trust strip
+                    directly below carries the same six promises). */}
                 <motion.div
                   initial={{ opacity: 0, y: 18 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6, delay: 0.36, ease: EASE }}
-                  className="mt-5 flex flex-wrap justify-center gap-2 lg:justify-start"
+                  className="mt-4 hidden flex-wrap justify-center gap-2 sm:mt-5 sm:flex lg:justify-start"
                 >
                   {HERO_FEATURES.map((f) => (
                     <span
@@ -478,12 +486,12 @@ export default function HeroBanner() {
                   initial={{ opacity: 0, y: 22 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6, delay: 0.45, ease: EASE }}
-                  className="mt-6 flex justify-center lg:justify-start"
+                  className="mt-5 flex justify-center sm:mt-6 lg:justify-start"
                 >
                   {slide.ctaHref.startsWith("/") ? (
                     <Link
                       to={slide.ctaHref}
-                      className="btn-shine inline-flex items-center justify-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-bold text-brand-deep shadow-lift transition-all duration-300 hover:-translate-y-0.5 hover:shadow-brand-gold active:scale-95"
+                      className="btn-shine inline-flex items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-bold text-brand-deep shadow-lift transition-all duration-300 hover:-translate-y-0.5 hover:shadow-brand-gold active:scale-95 sm:px-7 sm:py-3.5 sm:text-sm"
                     >
                       {slide.ctaText}
                       <ArrowLeft className="size-4" />
@@ -492,7 +500,7 @@ export default function HeroBanner() {
                     <a
                       href={slide.ctaHref}
                       onClick={scrollToCta}
-                      className="btn-shine inline-flex items-center justify-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-bold text-brand-deep shadow-lift transition-all duration-300 hover:-translate-y-0.5 hover:shadow-brand-gold active:scale-95"
+                      className="btn-shine inline-flex items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-bold text-brand-deep shadow-lift transition-all duration-300 hover:-translate-y-0.5 hover:shadow-brand-gold active:scale-95 sm:px-7 sm:py-3.5 sm:text-sm"
                     >
                       {slide.ctaText}
                       <ArrowLeft className="size-4" />
@@ -501,14 +509,17 @@ export default function HeroBanner() {
                 </motion.div>
               </div>
 
-              {/* Device visual — compact on mobile, prominent on desktop */}
+              {/* Device visual — scaled down on phones so every slide fits
+                  fully inside the viewport, natural size on sm: and up. */}
               <motion.div
                 initial={{ opacity: 0, y: 30, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ duration: 0.7, delay: 0.25, ease: EASE }}
-                className="flex justify-center lg:justify-end"
+                className="flex h-44 items-start justify-center sm:h-auto sm:items-center lg:justify-end"
               >
-                <Visual />
+                <div className="origin-top scale-[0.75] sm:origin-center sm:scale-100">
+                  <Visual />
+                </div>
               </motion.div>
             </div>
           </motion.div>
@@ -516,7 +527,7 @@ export default function HeroBanner() {
 
         {/* Slim indicator lines — click to jump (autoplay runs every 5s).
             Centered at the bottom of the hero, above the trust strip. */}
-        <div className="absolute bottom-12 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2">
+        <div className="absolute bottom-10 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 sm:bottom-12">
           {SLIDES.map((s, i) => (
             <button
               key={s.id}
