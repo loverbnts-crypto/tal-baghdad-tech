@@ -145,11 +145,12 @@ const TRUST = [
   { icon: LifeBuoy, label: "دعم فني 24/7" },
 ];
 
-/* Stacked feature chips on the hero text side — Tel Baghdad's promises,
-   shown on every slide like the reference storefront layout. On phones
-   they're hidden to keep the hero uncluttered — the trust strip directly
-   below already carries the same six promises (المنتجات الأصلية، أفضل
-   الأسعار، خدمة ما بعد البيع، توصيل سريع، الشحن، الدعم الفني). */
+/* Stacked feature chips on the hero text side — Tel Baghdad's promises.
+   They render on desktop (lg+) like the approved design. On phones and
+   tablets they're hidden to keep the slider uncluttered and fully inside
+   the viewport — the trust strip directly below already carries the same
+   six promises (المنتجات الأصلية، أفضل الأسعار، خدمة ما بعد البيع،
+   التوصيل السريع، الشحن، الدعم الفني). */
 const HERO_FEATURES = [
   { icon: BadgeCheck, label: "منتجات أصلية" },
   { icon: ShieldCheck, label: "ضمان رسمي" },
@@ -427,12 +428,14 @@ export default function HeroBanner() {
             <div className="pointer-events-none absolute bottom-0 left-1/3 size-72 rounded-full bg-brand/30 blur-[120px]" />
             <div className="bg-brand-gold-grad absolute inset-x-0 top-0 h-1 opacity-80" />
 
-            {/* Content — on phones this is a compact vertical stack that
-                fits the viewport: smaller type, tighter gaps and a
-                scaled-down device visual. From sm: up it is the exact
-                approved desktop/tablet layout. */}
-            <div className="relative mx-auto flex h-full max-w-7xl flex-col justify-center gap-4 px-5 sm:gap-8 sm:px-10 lg:flex-row lg:items-center lg:justify-between lg:px-16">
-              <div className="max-w-xl text-center lg:text-start">
+            {/* Content — fluid across every breakpoint:
+                · phones (<640): compact vertical stack — smaller type, tight
+                  gaps, scaled-down visual, all fully inside the viewport.
+                · tablets (640–1023): compact column at sm, then a proper row
+                  layout at md (like desktop) so nothing ever clips.
+                · desktop (lg+): the exact approved layout. */}
+            <div className="relative mx-auto flex h-full max-w-7xl flex-col justify-center gap-4 px-5 sm:gap-5 sm:px-10 md:flex-row md:items-center md:justify-between md:gap-8 lg:gap-8 lg:px-16">
+              <div className="max-w-xl text-center md:max-w-sm md:text-start lg:max-w-xl">
                 <motion.span
                   initial={{ opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -447,7 +450,7 @@ export default function HeroBanner() {
                   initial={{ opacity: 0, y: 22 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6, delay: 0.2, ease: EASE }}
-                  className="font-display mt-3 text-3xl font-black leading-[1.15] tracking-tight text-white drop-shadow-lg sm:mt-5 sm:text-5xl lg:text-6xl"
+                  className="font-display mt-3 text-3xl font-black leading-[1.15] tracking-tight text-white drop-shadow-lg sm:mt-5 sm:text-4xl md:text-5xl lg:text-6xl"
                 >
                   {slide.title}{" "}
                   <span className="text-gold-brand-grad">{slide.highlight}</span>
@@ -457,19 +460,19 @@ export default function HeroBanner() {
                   initial={{ opacity: 0, y: 22 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6, delay: 0.3, ease: EASE }}
-                  className="mx-auto mt-3 max-w-md text-xs leading-relaxed text-white/80 sm:mt-4 sm:text-base lg:mx-0"
+                  className="mx-auto mt-3 max-w-md text-xs leading-relaxed text-white/80 sm:mt-4 sm:text-sm md:mx-0 md:text-base"
                 >
                   {slide.subtitle}
                 </motion.p>
 
-                {/* Stacked feature chips — Tel Baghdad's promises. Hidden on
-                    phones to keep the slider uncluttered (the trust strip
-                    directly below carries the same six promises). */}
+                {/* Stacked feature chips — rendered on desktop (lg+) as
+                    approved; hidden on phones/tablets where the trust strip
+                    below carries the same six promises. */}
                 <motion.div
                   initial={{ opacity: 0, y: 18 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6, delay: 0.36, ease: EASE }}
-                  className="mt-4 hidden flex-wrap justify-center gap-2 sm:mt-5 sm:flex lg:justify-start"
+                  className="mt-4 hidden flex-wrap justify-center gap-2 lg:mt-5 lg:flex lg:justify-start"
                 >
                   {HERO_FEATURES.map((f) => (
                     <span
@@ -486,7 +489,7 @@ export default function HeroBanner() {
                   initial={{ opacity: 0, y: 22 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6, delay: 0.45, ease: EASE }}
-                  className="mt-5 flex justify-center sm:mt-6 lg:justify-start"
+                  className="mt-5 flex justify-center sm:mt-6 md:justify-start"
                 >
                   {slide.ctaHref.startsWith("/") ? (
                     <Link
@@ -509,15 +512,15 @@ export default function HeroBanner() {
                 </motion.div>
               </div>
 
-              {/* Device visual — scaled down on phones so every slide fits
-                  fully inside the viewport, natural size on sm: and up. */}
+              {/* Device visual — scaled on phones/tablets so every slide
+                  fits fully inside the viewport, natural size on lg+. */}
               <motion.div
                 initial={{ opacity: 0, y: 30, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ duration: 0.7, delay: 0.25, ease: EASE }}
-                className="flex h-44 items-start justify-center sm:h-auto sm:items-center lg:justify-end"
+                className="flex h-44 items-start justify-center sm:h-52 md:h-auto md:items-center lg:justify-end"
               >
-                <div className="origin-top scale-[0.75] sm:origin-center sm:scale-100">
+                <div className="origin-top scale-[0.75] md:origin-center md:scale-[0.9] lg:scale-100">
                   <Visual />
                 </div>
               </motion.div>

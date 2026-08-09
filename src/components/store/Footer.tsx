@@ -94,7 +94,8 @@ export default function Footer() {
             <p className="mt-5 text-sm leading-relaxed text-ink/55">
               {about.description}
             </p>
-            <div className="mt-6 flex items-center gap-3">
+            {/* Social icons — wrap on narrow phones so they never overflow */}
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               {socialLinks.map((s) => (
                 <a
                   key={s.label}

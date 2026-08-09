@@ -66,9 +66,10 @@ export default function Testimonials() {
             onPointerEnter={() => setPaused(true)}
             onPointerLeave={() => setPaused(false)}
           >
-            <div className="-ml-4 flex">
+            {/* Logical -ms-4 / ps-4: the slide gap follows the RTL direction */}
+            <div className="-ms-4 flex">
               {TESTIMONIALS.map((t) => (
-                <div key={t.name} className="min-w-0 shrink-0 grow-0 basis-full pl-4 md:basis-1/2 lg:basis-1/3">
+                <div key={t.name} className="min-w-0 shrink-0 grow-0 basis-full ps-4 md:basis-1/2 lg:basis-1/3">
                   <figure className="group relative flex h-full flex-col rounded-3xl border border-ink/5 bg-white p-7 shadow-soft transition-all duration-300 hover:-translate-y-1.5 hover:border-gold/50 hover:shadow-lift">
                     <Quote className="absolute top-6 left-6 size-9 text-gold/25 transition-colors group-hover:text-gold/45" />
 

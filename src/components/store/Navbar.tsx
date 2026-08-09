@@ -185,7 +185,10 @@ export default function Navbar() {
           navigation (flex-1, uses every remaining pixel). The nav can never
           shrink into or overlap the logo because the logo wrapper never
           shrinks and the nav clips its own overflow if space runs out. */}
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      {/* On phones the container uses a tighter gap and side padding so the
+          logo emblem + the five action buttons always fit inside 320px with
+          no horizontal overflow; from sm: up the approved spacing returns. */}
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6 lg:px-8">
         {/* RIGHT ZONE — brand block (fixed non-shrinking width) */}
         <div className="flex shrink-0 items-center gap-2">
           {!isHome && (
