@@ -54,21 +54,11 @@ import { toast } from "sonner";
 /* ------------------------------------------------------------------ */
 /*  ProductsSection — the ONE homepage product area.                  */
 /*                                                                     */
-/*  Structure (matches the approved reference layout):                 */
-/*    1. centered "المنتجات" heading with thin gold divider lines      */
-/*    2. dynamic brand circles (derived from the DB — new brands       */
-/*       appear automatically, brands without products never show)     */
-/*    3. one compact responsive product grid                           */
-/*                                                                     */
-/*  Everything is data-driven from `api.products.publicList` — no       */
-/*  hardcoded products, brands, prices or badges. By default the       */
-/*  section shows EVERY uploaded product (phones, laptops, accessories,*/
-/*  anything) via the match-all rule. The compare selection lives in a  */
-/*  shared, localStorage-backed store. Entry points to the dedicated   */
-/*  /compare page are the navbar ⚖ button and the card ⚖ toggle —      */
-/*  there is NO floating bar on the page. The eye button opens a       */
-/*  COMPACT quick view: horizontal on desktop, phone-fitting with      */
-/*  internal scrolling.                                                */
+/*  Cards follow the compact reference style (Alamani): small, tidy,   */
+/*  with the orange «ننصح به» ribbon on the devices that truly stand   */
+/*  out (featured first, then the highest customer ratings). The eye   */
+/*  button opens a COMPACT quick view; compare lives in the shared     */
+/*  localStorage store with entry points in the navbar + card toggle.  */
 /* ------------------------------------------------------------------ */
 
 /** Tiny keyword → icon map for the four spec lines (icons only, the
@@ -99,16 +89,20 @@ function productBadge(
 }
 
 /* ------------------------------------------------------------------ */
-/*  Compact product card (section-local, matches the reference)        */
+/*  Compact product card — matches the approved reference layout:      */
+/*  «ننصح به» ribbon (or DB badge) top-right, heart top-left, centred  */
+/*  image, title, one spec line, price, three small actions.           */
 /* ------------------------------------------------------------------ */
 
 function ProductsCard({
   product,
+  recommended,
   isComparing,
   onToggleCompare,
   onQuickView,
 }: {
   product: StoreProduct;
+  recommended: boolean;
   isComparing: boolean;
   onToggleCompare?: (p: StoreProduct) => void;
   onQuickView?: (p: StoreProduct) => void;
@@ -121,7 +115,7 @@ function ProductsCard({
   const badge = productBadge(product);
   const isUsed = product.condition && product.condition !== "جديد";
   const liked = isInWishlist(product.id);
-  const specs = product.specs.slice(0, 4);
+  const specLine = product.specs.slice(0, 2).join(" · ");
 
   const openDetails = useCallback(
     () => navigate(`/product/${product.id}`),
@@ -151,10 +145,42 @@ function ProductsCard({
   return (
     <div
       onClick={openDetails}
-      className="group flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-ink/8 bg-white shadow-soft transition-all duration-300 ease-out hover:-translate-y-1 hover:border-gold/40 hover:shadow-lift"
+      className="group flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-ink/8 bg-white p-2.5 shadow-soft transition-all duration-300 ease-out hover:-translate-y-1 hover:border-gold/50 hover:shadow-lift"
     >
-      {/* Consistent 4:5 image area — object-contain, never stretched */}
-      <div className="relative aspect-[4/5] w-full overflow-hidden bg-gradient-to-br from-[#faf7f7] to-white">
+      {/* Top row — ribbon / badge + wishlist heart */}
+      <div className="flex items-start justify-between gap-1">
+        {recommended ? (
+          <span className="inline-flex -rotate-6 items-center rounded-md bg-gradient-to-l from-orange-400 to-orange-600 px-2 py-0.5 text-[9px] font-black tracking-wide text-white shadow-brand">
+            ننصح به
+          </span>
+        ) : badge ? (
+          <span
+            className={cn(
+              "inline-flex items-center rounded-md px-2 py-0.5 text-[9px] font-black tracking-wide text-white shadow-soft",
+              badge.className,
+            )}
+          >
+            {badge.label}
+          </span>
+        ) : (
+          <span />
+        )}
+        <button
+          type="button"
+          onClick={handleHeart}
+          aria-label={liked ? "إزالة من المفضلة" : "أضف إلى المفضلة"}
+          aria-pressed={liked}
+          className={cn(
+            "flex size-7 shrink-0 items-center justify-center rounded-full transition-all hover:scale-110 active:scale-90",
+            liked ? "text-brand" : "text-ink/35 hover:text-brand",
+          )}
+        >
+          <Heart className={cn("size-3.5", liked && "fill-brand")} />
+        </button>
+      </div>
+
+      {/* Centred image */}
+      <div className="relative mt-2 overflow-hidden rounded-xl border border-ink/5 bg-gradient-to-br from-[#faf7f7] to-white">
         <img
           src={product.image}
           alt={product.name}
@@ -163,149 +189,97 @@ function ProductsCard({
             const img = e.currentTarget;
             if (img.src !== PLACEHOLDER_IMAGE) img.src = PLACEHOLDER_IMAGE;
           }}
-          className="h-full w-full object-contain p-2.5 transition-transform duration-500 group-hover:scale-[1.04]"
+          className="aspect-[4/3] w-full object-contain p-1.5 transition-transform duration-500 group-hover:scale-105"
         />
-
-        {/* DB-driven badge (top-left) — only when the data has one */}
-        {badge && (
-          <span
-            className={cn(
-              "absolute top-2 left-2 z-10 flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-black shadow-soft",
-              badge.className,
-            )}
-          >
-            {badge.label}
-          </span>
-        )}
-
-        {/* Wishlist heart (top-right) — existing account feature */}
-        <button
-          type="button"
-          onClick={handleHeart}
-          aria-label={liked ? "إزالة من المفضلة" : "أضف إلى المفضلة"}
-          aria-pressed={liked}
-          className={cn(
-            "absolute top-2 right-2 z-20 flex size-8 items-center justify-center rounded-full border shadow-soft backdrop-blur transition-all hover:scale-110 active:scale-90",
-            liked
-              ? "border-brand/40 bg-brand/15 text-brand"
-              : "border-white/70 bg-white/85 text-ink/60 hover:text-brand",
-          )}
-        >
-          <Heart className={cn("size-3.5", liked && "fill-brand")} />
-        </button>
-
         {/* Savings chip (DB oldPrice only) */}
         {product.oldPrice && product.oldPrice > product.price && (
-          <span className="absolute bottom-2 left-2 z-10 rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-white shadow-brand">
+          <span className="absolute bottom-1.5 left-1.5 z-10 rounded-full bg-brand px-1.5 py-0.5 text-[8px] font-bold text-white shadow-brand">
             وفّر {formatIQD(product.oldPrice - product.price)}
           </span>
         )}
-
         {/* Used-condition chip (DB condition only) */}
         {isUsed && (
-          <span className="absolute right-2 bottom-2 z-10 rounded-full bg-ink/85 px-2.5 py-1 text-[10px] font-bold text-white shadow-soft backdrop-blur">
+          <span className="absolute bottom-1.5 right-1.5 z-10 rounded-full bg-ink/85 px-1.5 py-0.5 text-[8px] font-bold text-white shadow-soft">
             {product.condition}
           </span>
         )}
-
         {outOfStock && (
           <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/70 backdrop-blur-[2px]">
-            <span className="rounded-full bg-brand px-3 py-1 text-[11px] font-bold text-white shadow-brand">
+            <span className="rounded-full bg-brand px-2 py-0.5 text-[9px] font-bold text-white shadow-brand">
               نفذت الكمية
             </span>
           </div>
         )}
       </div>
 
-      {/* Body */}
-      <div className="flex flex-1 flex-col p-3">
-        <p className="truncate text-[10px] font-bold tracking-wide text-gold-deep">
-          {product.brand || product.category}
-        </p>
+      {/* Title */}
+      <h3
+        title={product.name}
+        className="font-display mt-2 truncate text-[12px] font-bold leading-tight text-ink"
+      >
+        {product.name}
+      </h3>
 
-        {/* Name — single line with truncation (reference layout) */}
-        <h3
-          title={product.name}
-          className="font-display mt-0.5 truncate text-[13px] font-bold text-ink transition-colors group-hover:text-brand-deep"
-        >
-          {product.name}
-        </h3>
+      {/* One spec line (grey) */}
+      {specLine && (
+        <p className="mt-1 truncate text-[10px] leading-snug text-ink/45">{specLine}</p>
+      )}
 
-        {/* Top 4 specs — real DB values with small icons */}
-        {specs.length > 0 && (
-          <ul className="mt-1.5 space-y-1">
-            {specs.map((spec, i) => {
-              const Icon = specIcon(spec);
-              return (
-                <li
-                  key={i}
-                  className="flex items-center gap-1.5 text-[11px] leading-tight text-ink/60"
-                >
-                  <Icon className="size-3 shrink-0 text-gold" strokeWidth={2.2} />
-                  <span className="truncate">{spec}</span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        {/* Price — current prominent, old struck through */}
-        <div className="mt-auto flex flex-wrap items-end gap-x-1.5 gap-y-0.5 pt-2.5">
-          <span className="font-display text-base font-black tracking-tight text-brand sm:text-lg">
-            {formatIQD(product.price)}
+      {/* Price */}
+      <div className="mt-auto flex items-end gap-1 pt-2">
+        <span className="font-display text-sm font-black tracking-tight text-brand">
+          {formatIQD(product.price)}
+        </span>
+        {product.oldPrice && product.oldPrice > product.price && (
+          <span className="pb-0.5 text-[10px] text-ink/35 line-through">
+            {formatIQD(product.oldPrice)}
           </span>
-          {product.oldPrice && product.oldPrice > product.price && (
-            <span className="mb-0.5 text-[11px] text-ink/35 line-through">
-              {formatIQD(product.oldPrice)}
-            </span>
-          )}
-        </div>
+        )}
+      </div>
 
-        {/* Actions: add to cart / compare / quick view */}
-        <div className="mt-2.5 flex gap-1.5">
+      {/* Three small actions — cart (outline) / compare (outline) / quick view (solid) */}
+      <div className="mt-2 flex gap-1.5">
+        <button
+          type="button"
+          onClick={handleAdd}
+          disabled={outOfStock}
+          aria-label="أضف إلى السلة"
+          className={cn(
+            "flex h-8 flex-1 items-center justify-center rounded-full border transition-all active:scale-95",
+            outOfStock
+              ? "border-ink/10 text-ink/30"
+              : "border-brand/30 text-brand hover:bg-brand hover:text-white",
+          )}
+        >
+          <ShoppingCart className="size-3.5" />
+        </button>
+        {onToggleCompare && (
           <button
             type="button"
-            onClick={handleAdd}
-            disabled={outOfStock}
-            aria-label="أضف إلى السلة"
+            onClick={handleCompare}
+            aria-pressed={isComparing}
+            aria-label={isComparing ? "إزالة من المقارنة" : "أضف إلى المقارنة"}
             className={cn(
-              "flex h-8 flex-1 items-center justify-center gap-1 rounded-full text-[11px] font-bold transition-all active:scale-95",
-              outOfStock
-                ? "bg-ink/10 text-ink/40"
-                : "btn-shine bg-brand text-white shadow-brand hover:-translate-y-0.5 hover:bg-brand-deep",
+              "flex size-8 shrink-0 items-center justify-center rounded-full border transition-all active:scale-95",
+              isComparing
+                ? "border-gold bg-gold/15 text-gold-deep"
+                : "border-brand/30 text-brand hover:bg-brand hover:text-white",
             )}
           >
-            <ShoppingCart className="size-3.5" />
-            {outOfStock ? "غير متوفر" : "أضف للسلة"}
+            <Scale className="size-3.5" />
           </button>
-          {onToggleCompare && (
-            <button
-              type="button"
-              onClick={handleCompare}
-              aria-label={isComparing ? "إزالة من المقارنة" : "أضف إلى المقارنة"}
-              aria-pressed={isComparing}
-              className={cn(
-                "flex size-8 shrink-0 items-center justify-center rounded-full border transition-all hover:scale-105 active:scale-90",
-                isComparing
-                  ? "border-gold/50 bg-gold/15 text-gold-deep"
-                  : "border-ink/10 bg-white text-ink/60 hover:border-gold/50 hover:text-gold-deep",
-              )}
-            >
-              <Scale className="size-3.5" />
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onQuickView?.(product);
-            }}
-            aria-label="عرض سريع للمنتج"
-            className="flex size-8 shrink-0 items-center justify-center rounded-full border border-ink/10 bg-white text-ink/60 transition-all hover:scale-105 hover:border-brand/40 hover:text-brand active:scale-90"
-          >
-            <Eye className="size-3.5" />
-          </button>
-        </div>
+        )}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onQuickView?.(product);
+          }}
+          aria-label="عرض سريع للمنتج"
+          className="flex h-8 flex-1 items-center justify-center rounded-full bg-brand text-white shadow-brand transition-all hover:bg-brand-deep active:scale-95"
+        >
+          <Eye className="size-3.5" />
+        </button>
       </div>
     </div>
   );
@@ -313,19 +287,19 @@ function ProductsCard({
 
 function ProductsCardSkeleton() {
   return (
-    <div className="animate-pulse overflow-hidden rounded-2xl border border-ink/5 bg-white shadow-soft">
-      <div className="aspect-[4/5] w-full bg-gradient-to-br from-[#f6f2f2] to-[#fafafa]" />
-      <div className="space-y-2.5 p-3">
-        <div className="h-3 w-12 rounded-full bg-ink/8" />
-        <div className="h-4 w-4/5 rounded-full bg-ink/8" />
-        <div className="h-3 w-full rounded-full bg-ink/5" />
-        <div className="h-3 w-3/4 rounded-full bg-ink/5" />
-        <div className="h-6 w-1/3 rounded-full bg-brand/10" />
-        <div className="flex gap-1.5 pt-1">
-          <div className="h-8 flex-1 rounded-full bg-ink/5" />
-          <div className="size-8 rounded-full bg-ink/5" />
-          <div className="size-8 rounded-full bg-ink/5" />
-        </div>
+    <div className="animate-pulse overflow-hidden rounded-2xl border border-ink/5 bg-white p-2.5 shadow-soft">
+      <div className="flex items-start justify-between">
+        <div className="h-4 w-14 rounded-md bg-orange-200/60" />
+        <div className="size-7 rounded-full bg-ink/8" />
+      </div>
+      <div className="mt-2 aspect-[4/3] w-full rounded-xl bg-gradient-to-br from-[#f6f2f2] to-[#fafafa]" />
+      <div className="mt-2 h-3 w-4/5 rounded-full bg-ink/8" />
+      <div className="mt-1.5 h-2.5 w-full rounded-full bg-ink/5" />
+      <div className="mt-2 h-4 w-1/3 rounded-full bg-brand/10" />
+      <div className="mt-2 flex gap-1.5">
+        <div className="h-8 flex-1 rounded-full bg-ink/5" />
+        <div className="size-8 rounded-full bg-ink/5" />
+        <div className="h-8 flex-1 rounded-full bg-ink/5" />
       </div>
     </div>
   );
@@ -572,6 +546,22 @@ export default function ProductsSection({
     return byRule;
   }, [docs, rule, config.productIds]);
 
+  /** «ننصح به» picks — the devices that truly stand out. Featured products
+   *  (مميز) always lead; the rest follow by highest rating, then most
+   *  reviews as a tie-breaker. Capped so the ribbon stays exclusive. */
+  const recommendedIds = useMemo(() => {
+    const ranked = [...matched].sort((a, b) => {
+      const fa = a.featured ? 1 : 0;
+      const fb = b.featured ? 1 : 0;
+      if (fa !== fb) return fb - fa;
+      const ra = toStoreProduct(a).rating;
+      const rb = toStoreProduct(b).rating;
+      if (rb !== ra) return rb - ra;
+      return (toStoreProduct(b).reviews ?? 0) - (toStoreProduct(a).reviews ?? 0);
+    });
+    return new Set(ranked.slice(0, 8).map((p) => p._id));
+  }, [matched]);
+
   /** Brands derived 100% from the DB — most products first, then alphabet.
    *  A brand with no products in this section never appears, and a new
    *  brand added to the database appears automatically. */
@@ -627,23 +617,23 @@ export default function ProductsSection({
     <section
       id="products"
       className={cn(
-        "scroll-mt-24 py-16 sm:py-20",
+        "scroll-mt-24 py-12 sm:py-14",
         tone === "mist" ? "bg-mist" : "bg-white",
       )}
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Centered title — thin gold divider lines + small circle */}
+        {/* Compact centred title — thin gold divider lines + small circle */}
         <FadeUp>
-          <div className="flex items-center justify-center gap-3 sm:gap-5">
-            <span className="h-px w-14 bg-gradient-to-l from-transparent via-gold/70 to-gold sm:w-24" />
-            <span className="size-2 rotate-45 rounded-[2px] bg-gold shadow-gold" />
-            <span className="h-px w-14 bg-gradient-to-r from-transparent via-gold/70 to-gold sm:w-24" />
+          <div className="flex items-center justify-center gap-3 sm:gap-4">
+            <span className="h-px w-12 bg-gradient-to-l from-transparent via-gold/70 to-gold sm:w-16" />
+            <span className="size-1.5 rotate-45 rounded-[2px] bg-gold shadow-gold" />
+            <span className="h-px w-12 bg-gradient-to-r from-transparent via-gold/70 to-gold sm:w-16" />
           </div>
-          <h2 className="font-display mt-4 text-center text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+          <h2 className="font-display mt-3 text-center text-xl font-extrabold tracking-tight text-ink sm:text-2xl">
             {title}
           </h2>
           {defaultSubtitle && (
-            <p className="mx-auto mt-2 max-w-xl text-center text-sm leading-relaxed text-ink/55">
+            <p className="mx-auto mt-1.5 max-w-xl text-center text-xs leading-relaxed text-ink/55 sm:text-sm">
               {defaultSubtitle}
             </p>
           )}
@@ -651,17 +641,17 @@ export default function ProductsSection({
 
         {/* Dynamic brand circles — one horizontal row, scrollable when long */}
         {isLoading ? (
-          <div className="mt-8 flex items-center justify-start gap-3 overflow-hidden lg:justify-center">
+          <div className="mt-6 flex items-center justify-start gap-3 overflow-hidden lg:justify-center">
             {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="flex shrink-0 flex-col items-center gap-2">
-                <div className="size-14 animate-pulse rounded-full bg-ink/8 sm:size-16" />
-                <div className="h-3 w-12 animate-pulse rounded-full bg-ink/5" />
+                <div className="size-12 animate-pulse rounded-full bg-ink/8 sm:size-14" />
+                <div className="h-2.5 w-10 animate-pulse rounded-full bg-ink/5" />
               </div>
             ))}
           </div>
         ) : (
           <FadeUp delay={0.06}>
-            <div className="no-scrollbar mt-8 flex items-start justify-start gap-3 overflow-x-auto pb-1.5 lg:justify-center">
+            <div className="no-scrollbar mt-6 flex items-start justify-start gap-3 overflow-x-auto pb-1.5 lg:justify-center">
               {/* ALL — active by default, brand accent */}
               <button
                 type="button"
@@ -671,7 +661,7 @@ export default function ProductsSection({
               >
                 <span
                   className={cn(
-                    "flex size-14 items-center justify-center rounded-full border-2 font-display text-sm font-black transition-all duration-300 active:scale-95 sm:size-16",
+                    "flex size-12 items-center justify-center rounded-full border-2 font-display text-sm font-black transition-all duration-300 active:scale-95 sm:size-14",
                     activeBrand === null
                       ? "border-brand bg-brand text-white shadow-brand ring-4 ring-brand/15"
                       : "border-ink/10 bg-white text-ink/55 hover:border-brand/50 hover:text-brand",
@@ -691,7 +681,7 @@ export default function ProductsSection({
                 >
                   <span
                     className={cn(
-                      "flex size-14 items-center justify-center rounded-full border-2 font-display text-lg font-black uppercase transition-all duration-300 active:scale-95 sm:size-16",
+                      "flex size-12 items-center justify-center rounded-full border-2 font-display text-base font-black uppercase transition-all duration-300 active:scale-95 sm:size-14",
                       activeBrand === b
                         ? "border-brand bg-brand text-white shadow-brand ring-4 ring-brand/15"
                         : "border-ink/10 bg-white text-ink/60 hover:border-gold/60 hover:text-brand-deep hover:shadow-soft",
@@ -701,7 +691,7 @@ export default function ProductsSection({
                   </span>
                   <span
                     className={cn(
-                      "max-w-16 truncate text-center text-[11px] font-semibold",
+                      "max-w-16 truncate text-center text-[10px] font-semibold",
                       activeBrand === b ? "text-brand-deep" : "text-ink/55",
                     )}
                   >
@@ -715,13 +705,13 @@ export default function ProductsSection({
 
         {/* One compact responsive grid — 2 / 3 / 4 / 5 / 6 columns */}
         {isLoading ? (
-          <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+          <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
             {Array.from({ length: 10 }).map((_, i) => (
               <ProductsCardSkeleton key={i} />
             ))}
           </div>
         ) : matched.length === 0 ? (
-          <div className="mt-10 flex flex-col items-center justify-center rounded-3xl border border-dashed border-ink/15 bg-mist/60 px-6 py-16 text-center">
+          <div className="mt-8 flex flex-col items-center justify-center rounded-3xl border border-dashed border-ink/15 bg-mist/60 px-6 py-14 text-center">
             <span className="flex size-14 items-center justify-center rounded-full bg-white text-ink/40 shadow-soft">
               <EmptyIcon className="size-7" />
             </span>
@@ -733,7 +723,7 @@ export default function ProductsSection({
             </p>
           </div>
         ) : visible.length === 0 ? (
-          <div className="mt-10 flex flex-col items-center justify-center rounded-3xl border border-dashed border-ink/15 bg-mist/60 px-6 py-16 text-center">
+          <div className="mt-8 flex flex-col items-center justify-center rounded-3xl border border-dashed border-ink/15 bg-mist/60 px-6 py-14 text-center">
             <span className="flex size-14 items-center justify-center rounded-full bg-white text-ink/40 shadow-soft">
               <EmptyIcon className="size-7" />
             </span>
@@ -753,11 +743,12 @@ export default function ProductsSection({
           </div>
         ) : (
           <FadeUp delay={0.1}>
-            <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+            <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
               {visible.map((p) => (
                 <ProductsCard
                   key={p._id}
                   product={toStoreProduct(p)}
+                  recommended={recommendedIds.has(p._id)}
                   isComparing={compare.some((c) => c.id === p._id)}
                   onToggleCompare={toggleCompare}
                   onQuickView={setQuickView}

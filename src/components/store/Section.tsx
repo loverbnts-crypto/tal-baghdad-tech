@@ -27,13 +27,14 @@ export function FadeUp({
   );
 }
 
-/* Consistent premium section heading */
+/* Consistent premium section heading — compact variant for tidy sections */
 export function SectionHeading({
   eyebrow,
   title,
   subtitle,
   align = "center",
   light = false,
+  compact = false,
   className,
 }: {
   eyebrow: string;
@@ -41,12 +42,14 @@ export function SectionHeading({
   subtitle?: string;
   align?: "center" | "start";
   light?: boolean;
+  compact?: boolean;
   className?: string;
 }) {
   return (
     <div
       className={cn(
-        "mb-12 max-w-2xl md:mb-16",
+        "max-w-2xl",
+        compact ? "mb-8 md:mb-10" : "mb-12 md:mb-16",
         align === "center" ? "mx-auto text-center" : "text-start",
         className,
       )}
@@ -54,7 +57,8 @@ export function SectionHeading({
       <FadeUp>
         <span
           className={cn(
-            "inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium tracking-wide",
+            "inline-flex items-center gap-2 rounded-full border font-medium tracking-wide",
+            compact ? "px-3 py-1 text-xs" : "px-4 py-1.5 text-sm",
             light
               ? "border-gold/40 bg-white/5 text-gold-soft"
               : "border-brand/30 bg-brand/10 text-brand-deep",
@@ -67,7 +71,10 @@ export function SectionHeading({
       <FadeUp delay={0.08}>
         <h2
           className={cn(
-            "font-display mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-[2.75rem]",
+            "font-display mt-3 leading-tight tracking-tight",
+            compact
+              ? "text-2xl font-extrabold sm:text-3xl"
+              : "mt-4 text-3xl font-extrabold sm:text-4xl lg:text-[2.75rem]",
             light ? "text-white" : "text-ink",
           )}
         >
@@ -78,7 +85,8 @@ export function SectionHeading({
         <FadeUp delay={0.16}>
           <p
             className={cn(
-              "mt-4 text-base leading-relaxed sm:text-lg",
+              "leading-relaxed",
+              compact ? "mt-3 text-sm sm:text-base" : "mt-4 text-base sm:text-lg",
               light ? "text-white/60" : "text-ink/55",
             )}
           >

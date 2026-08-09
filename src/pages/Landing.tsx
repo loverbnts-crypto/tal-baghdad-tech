@@ -23,7 +23,6 @@ import HeroSlider from "@/components/store/HeroSlider";
 import Installments from "@/components/store/Installments";
 import Navbar from "@/components/store/Navbar";
 import ProductsSection from "@/components/store/ProductsSection";
-import Recommended from "@/components/Recommended";
 import Testimonials from "@/components/store/Testimonials";
 import WhyUs from "@/components/store/WhyUs";
 
@@ -96,12 +95,9 @@ export default function Landing() {
                     the hero, before the products grid. */}
                 <Categories />
 
-                {/* موصى به — small slider of the top-rated / featured devices */}
-                <Recommended />
-
                 {/* The ONE products section — heading → dynamic brand circles
-                    → one compact grid showing every uploaded product. No
-                    rails, no duplicated product areas. */}
+                    → one compact grid showing every uploaded product, with
+                    the orange «ننصح به» ribbon on the standout devices. */}
                 {phonesCfg && (
                   <ProductsSection
                     config={phonesCfg}
