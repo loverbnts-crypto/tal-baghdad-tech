@@ -25,6 +25,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type MouseEvent,
   type ReactElement,
   type TouchEvent,
 } from "react";
@@ -54,7 +55,11 @@ interface Slide {
 }
 
 /* Hero slides — the company-brand slide comes first so visitors see the
-   store's logo the moment the site loads, then the 5 promo banners. */
+   store's logo the moment the site loads, then the 5 promo banners.
+   Each CTA points at the section/page that matches its topic: the phones
+   slide scrolls to the phones grid (#products — that grid keeps the
+   canonical `products` anchor), the laptops slide scrolls to #laptops, and
+   the delivery slide's «تواصل معنا» scrolls to the contact block (#contact). */
 const SLIDES: Slide[] = [
   {
     id: "brand",
@@ -88,7 +93,7 @@ const SLIDES: Slide[] = [
     subtitle:
       "أجهزة احترافية للعمل والدراسة والألعاب من أعرق الماركات العالمية، بأحدث المواصفات.",
     ctaText: "تسوق اللابتوبات",
-    ctaHref: "#products",
+    ctaHref: "#laptops",
     visual: "laptops",
     gradient: "linear-gradient(115deg, #101216 0%, #381416 52%, #a01f1f 100%)",
   },
@@ -348,6 +353,22 @@ export default function HeroBanner() {
     setIndex(i);
   }, []);
 
+  /* Hash CTAs (#products, #laptops, #contact …) scroll the page to their
+     section. We drive the scroll ourselves — the same proven pattern the
+     navbar uses — because a native anchor jump can land imprecisely on
+     sections wrapped in content-visibility (`cv-section`), where the
+     browser may measure the estimated height instead of the real one. */
+  const scrollToCta = useCallback((e: MouseEvent<HTMLAnchorElement>) => {
+    const href = e.currentTarget.getAttribute("href");
+    if (!href || !href.startsWith("#")) return;
+    e.preventDefault();
+    const el = document.querySelector(href);
+    if (!el) return;
+    window.setTimeout(() => {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
+  }, []);
+
   /* Auto-play every 5 seconds; pause on hover. */
   useEffect(() => {
     if (paused) return;
@@ -470,6 +491,7 @@ export default function HeroBanner() {
                   ) : (
                     <a
                       href={slide.ctaHref}
+                      onClick={scrollToCta}
                       className="btn-shine inline-flex items-center justify-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-bold text-brand-deep shadow-lift transition-all duration-300 hover:-translate-y-0.5 hover:shadow-brand-gold active:scale-95"
                     >
                       {slide.ctaText}
