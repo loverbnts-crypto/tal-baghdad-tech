@@ -163,12 +163,26 @@ export default function Landing() {
                   />
                 )}
 
-                <Installments />
-                <WhyUs />
-                <Testimonials />
-                <Contact />
+                {/* Below-the-fold blocks are wrapped in cv-section so the
+                    browser skips painting them until scrolled near — the
+                    page above the fold renders (and stays responsive)
+                    dramatically faster. Scroll behaviour is unchanged. */}
+                <div className="cv-section">
+                  <Installments />
+                </div>
+                <div className="cv-section">
+                  <WhyUs />
+                </div>
+                <div className="cv-section">
+                  <Testimonials />
+                </div>
+                <div className="cv-section">
+                  <Contact />
+                </div>
               </main>
-              <Footer />
+              <div className="cv-section">
+                <Footer />
+              </div>
               <CartDrawer />
               <FloatingWhatsApp />
             </motion.div>

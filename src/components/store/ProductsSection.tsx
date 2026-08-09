@@ -185,6 +185,7 @@ function ProductsCard({
           src={product.image}
           alt={product.name}
           loading="lazy"
+          decoding="async"
           onError={(e) => {
             const img = e.currentTarget;
             if (img.src !== PLACEHOLDER_IMAGE) img.src = PLACEHOLDER_IMAGE;

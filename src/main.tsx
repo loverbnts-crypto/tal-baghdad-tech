@@ -1,7 +1,6 @@
 import { Toaster } from "@/components/ui/sonner";
 import { RequireAdmin, RequireSection } from "@/components/RequireAdmin";
 import { RequireAuth } from "@/components/RequireAuth";
-import { VlyToolbar } from "../vly-toolbar-readonly.tsx";
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { ConvexReactClient } from "convex/react";
 import React, { StrictMode, useEffect, lazy, Suspense } from "react";
@@ -39,6 +38,14 @@ const AdminWarranties = lazy(() => import("./pages/admin/AdminWarranties.tsx"));
 const AdminCms = lazy(() => import("./pages/admin/AdminCms.tsx"));
 const AdminSettings = lazy(() => import("./pages/admin/AdminSettings.tsx"));
 const AdminEmployees = lazy(() => import("./pages/admin/AdminEmployees.tsx"));
+
+// The dev toolbar pulls a heavy DOM-snapshot library (snapdom) plus
+// framer-motion into whatever chunk imports it. In the published site it
+// renders nothing, so it is lazy-loaded with an empty fallback: its chunk is
+// never fetched in production, keeping the critical bundle lean and the
+// first paint fast. (A <Suspense fallback={null}> is safe here because the
+// toolbar contributes no visible UI in production.)
+const VlyToolbar = lazy(() => import("../vly-toolbar-readonly.tsx"));
 
 // Simple brand loading fallback for route transitions
 function RouteLoading() {
@@ -131,7 +138,8 @@ const convex = new ConvexReactClient(
 );
 
 /** Warm the most common lazy chunks right after first paint so navigating to
- *  the auth page, the customer dashboard or the admin area feels instant.
+ *  the auth page, the customer dashboard, the admin area or a product page
+ *  feels instant.
  *
  *  Warming is strictly best-effort: if the dev server is mid-recompile when
  *  the prefetch fires, a chunk can fail to fetch. Each failure is swallowed
@@ -145,6 +153,8 @@ function PrefetchChunks() {
       import("./pages/Auth.tsx"),
       import("./pages/Dashboard.tsx"),
       import("./pages/admin/AdminLayout.tsx"),
+      // The most-clicked public destination: product cards open details.
+      import("./pages/ProductDetailsPage.tsx"),
     ];
     const warm = (retry: boolean) => {
       void Promise.allSettled(targets()).then((results) => {
@@ -193,9 +203,11 @@ function RouteSyncer() {
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <RootErrorBoundary>
-      <ToolbarErrorBoundary>
-        <VlyToolbar />
-      </ToolbarErrorBoundary>
+      <Suspense fallback={null}>
+        <ToolbarErrorBoundary>
+          <VlyToolbar />
+        </ToolbarErrorBoundary>
+      </Suspense>
       <ConvexAuthProvider client={convex}>
         <BrowserRouter>
           <RouteSyncer />

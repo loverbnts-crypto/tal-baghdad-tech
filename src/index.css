@@ -297,6 +297,14 @@
   }
 }
 
+/* Skip painting below-the-fold sections until the visitor scrolls near
+   them. The browser reserves space (contain-intrinsic-size) so the page
+   height stays stable, while initial render and scroll stay instant. */
+@utility cv-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 640px;
+}
+
 /* ================================================================== */
 /*  Base layer polish                                                 */
 /* ================================================================== */
