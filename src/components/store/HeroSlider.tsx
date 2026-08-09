@@ -487,8 +487,10 @@ export default function HeroSlider() {
           </motion.div>
         </AnimatePresence>
 
-        {/* Slim indicator lines — click to jump (autoplay runs every 5s) */}
-        <div className="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2">
+        {/* Slim indicator lines — click to jump (autoplay runs every 5s).
+            Raised well above the overlapping trust strip so they never sit
+            on top of the feature cards below. */}
+        <div className="absolute bottom-16 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2">
           {SLIDES.map((s, i) => (
             <button
               key={s.id}

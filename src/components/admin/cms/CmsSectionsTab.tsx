@@ -34,6 +34,7 @@ import {
   Search,
   Smartphone,
   Sparkles,
+  Tablet,
   Trophy,
   type LucideIcon,
 } from "lucide-react";
@@ -54,7 +55,7 @@ const SECTION_ICONS: Record<HomeSectionKey, LucideIcon> = {
 };
 
 /* ------------------------------------------------------------------ */
-/*  Store sections (the 8 product-driven homepage sections)            */
+/*  Store sections (the 9 product-driven homepage sections)            */
 /* ------------------------------------------------------------------ */
 
 const STORE_ICONS: Record<StoreSectionKey, LucideIcon> = {
@@ -63,6 +64,7 @@ const STORE_ICONS: Record<StoreSectionKey, LucideIcon> = {
   laptops: Laptop,
   bestLaptops: Trophy,
   gaming: Gamepad2,
+  tablets: Tablet,
   accessories: Cable,
   used: RefreshCcw,
   offers: Megaphone,
@@ -435,7 +437,7 @@ export default function CmsSectionsTab() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* ---- Store sections (the 8 homepage storefront blocks) ---- */}
+      {/* ---- Store sections (the 9 homepage storefront blocks) ---- */}
       <SectionCard
         icon={<LayoutGrid className="size-5" />}
         title="أقسام المتجر"

@@ -14,6 +14,7 @@ export type StoreSectionKey =
   | "laptops"
   | "bestLaptops"
   | "gaming"
+  | "tablets"
   | "accessories"
   | "used"
   | "offers";
@@ -35,13 +36,14 @@ export interface StoreSectionConfig {
   productIds?: string[]; // exact products (empty = auto from the rule)
 }
 
-/** The 8 store sections, enabled by default. */
+/** The store sections, enabled by default. */
 export const STORE_SECTION_DEFAULTS: StoreSectionConfig[] = [
   { key: "phones", label: "الهواتف", enabled: true },
   { key: "newArrivals", label: "وصل حديثاً", enabled: true },
-  { key: "laptops", label: "اللابتوبات", enabled: true },
+  { key: "laptops", label: "الحاسبات", enabled: true },
   { key: "bestLaptops", label: "أفضل اللابتوبات", enabled: true },
   { key: "gaming", label: "أجهزة الألعاب", enabled: true },
+  { key: "tablets", label: "الأجهزة اللوحية", enabled: true },
   { key: "accessories", label: "الإكسسوارات", enabled: true },
   { key: "used", label: "المستعمل", enabled: true },
   { key: "offers", label: "العروض", enabled: true },
@@ -92,8 +94,8 @@ export const SECTION_RULES: Record<StoreSectionKey, SectionRule> = {
     // so categories like "حاسبات" or "لابتوبات" always match.
     match:
       /لابتوب|لابتوبات|حاسوب|حواسيب|حاسبات|الحاسبات|كمبيوتر|كمبيوترات|نوتبوك|ماك|macbook|notebook|notebooks|ديل|لينوفو|hp|asus|acer|msi|طابعة|شاشة|laptop|computer/i,
-    eyebrow: "قسم اللابتوبات",
-    title: "أفضل اللابتوبات",
+    eyebrow: "قسم الحاسبات",
+    title: "الحاسبات",
     brands: ["Lenovo", "Dell", "HP", "Asus", "Acer", "MSI"],
   },
   bestLaptops: {
@@ -113,6 +115,17 @@ export const SECTION_RULES: Record<StoreSectionKey, SectionRule> = {
     eyebrow: "قسم الألعاب",
     title: "أجهزة الألعاب",
     brands: [],
+  },
+  tablets: {
+    key: "tablets",
+    kind: "grid",
+    // Arabic + English forms for tablets (أجهزة لوحية / تابلت / آيباد …)
+    // so every tablet category spelling is caught.
+    match:
+      /لوحي|لوحية|الأجهزة اللوحية|تابلت|تبليت|تيبلت|آيباد|ايباد|أيباد|ipad|tablet|tablets|samsung tab|galaxy tab/i,
+    eyebrow: "قسم الأجهزة اللوحية",
+    title: "الأجهزة اللوحية",
+    brands: ["Apple", "Samsung", "Lenovo", "Huawei", "Xiaomi"],
   },
   accessories: {
     key: "accessories",

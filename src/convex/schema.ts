@@ -173,7 +173,7 @@ export const couponCustomerLimitValidator = v.union(
 export type CouponCustomerLimit = Infer<typeof couponCustomerLimitValidator>;
 
 /* ------------------------------------------------------------------ */
-/*  Homepage store sections (the 8 product-driven homepage blocks)     */
+/*  Homepage store sections (the 9 product-driven homepage blocks)     */
 /* ------------------------------------------------------------------ */
 
 /** Store section keys — must mirror src/lib/store-sections.ts. */
@@ -183,6 +183,7 @@ export const storeSectionKeyValidator = v.union(
   v.literal("laptops"),
   v.literal("bestLaptops"),
   v.literal("gaming"),
+  v.literal("tablets"),
   v.literal("accessories"),
   v.literal("used"),
   v.literal("offers"),

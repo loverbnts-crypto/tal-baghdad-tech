@@ -12,7 +12,7 @@ import {
 import { WishlistProvider } from "@/lib/wishlist";
 import { useQuery } from "convex/react";
 import { motion } from "framer-motion";
-import { Headphones, Smartphone } from "lucide-react";
+import { Headphones, Laptop, Smartphone, Tablet } from "lucide-react";
 import { useEffect, useMemo } from "react";
 import CartDrawer from "@/components/store/CartDrawer";
 import Categories from "@/components/store/Categories";
@@ -64,17 +64,25 @@ export default function Landing() {
     [storeSectionsData],
   );
 
-  // TWO product areas on the homepage:
-  //  - «الهواتف» — phones only (SECTION_RULES.phones), compact tidy grid.
-  //  - «الإكسسوارات» — accessories only (SECTION_RULES.accessories), the
-  //    SAME design; products added to the اكسسوارات category appear here
-  //    automatically (an empty state shows while there are none).
+  // FOUR product areas on the homepage — each with the SAME compact tidy
+  // design, each driven by its category rule so anything published from
+  // لوحة التحكم under that category appears there automatically:
+  //  - «الهواتف»        — SECTION_RULES.phones
+  //  - «الحاسبات»       — SECTION_RULES.laptops
+  //  - «الأجهزة اللوحية» — SECTION_RULES.tablets
+  //  - «الإكسسوارات»    — SECTION_RULES.accessories
   // Admin config (visibility, title) still comes from لوحة التحكم via the
   // typed `storeSections` table; while CMS data loads we fall back to the
   // built-in default so the section never silently disappears.
   const phonesCfg =
     storeSections.find((c) => c.key === "phones") ??
     STORE_SECTION_DEFAULTS.find((c) => c.key === "phones");
+  const laptopsCfg =
+    storeSections.find((c) => c.key === "laptops") ??
+    STORE_SECTION_DEFAULTS.find((c) => c.key === "laptops");
+  const tabletsCfg =
+    storeSections.find((c) => c.key === "tablets") ??
+    STORE_SECTION_DEFAULTS.find((c) => c.key === "tablets");
   const accessoriesCfg =
     storeSections.find((c) => c.key === "accessories") ??
     STORE_SECTION_DEFAULTS.find((c) => c.key === "accessories");
@@ -112,6 +120,32 @@ export default function Landing() {
                     emptyIcon={Smartphone}
                     tone="white"
                     sectionId="products"
+                  />
+                )}
+
+                {/* الحاسبات — laptops / computers, same exact design. */}
+                {laptopsCfg && (
+                  <ProductsSection
+                    config={laptopsCfg}
+                    rule={SECTION_RULES.laptops}
+                    defaultTitle="الحاسبات"
+                    defaultSubtitle="لابتوبات وحواسيب أصلية للعمل والدراسة والألعاب بضمان رسمي"
+                    emptyIcon={Laptop}
+                    tone="white"
+                    sectionId="laptops"
+                  />
+                )}
+
+                {/* الأجهزة اللوحية — tablets, same exact design. */}
+                {tabletsCfg && (
+                  <ProductsSection
+                    config={tabletsCfg}
+                    rule={SECTION_RULES.tablets}
+                    defaultTitle="الأجهزة اللوحية"
+                    defaultSubtitle="أجهزة لوحية أصلية للمشاهدة والإنتاجية والدراسة بضمان رسمي"
+                    emptyIcon={Tablet}
+                    tone="white"
+                    sectionId="tablets"
                   />
                 )}
 
