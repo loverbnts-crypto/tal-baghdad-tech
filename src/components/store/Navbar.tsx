@@ -78,17 +78,17 @@ function Logo({ settings, onHome }: { settings: CmsSettings; onHome: () => void 
       type="button"
       onClick={onHome}
       aria-label="العودة إلى الرئيسية"
-      className="group flex shrink-0 cursor-pointer items-center gap-3 text-start"
+      className="group flex shrink-0 cursor-pointer items-center gap-3.5 text-start"
     >
       <img
         src={logoUrl}
         alt={name}
         className="size-11 shrink-0 rounded-full object-contain shadow-soft ring-1 ring-gold/40 transition-all duration-300 group-hover:scale-105 group-hover:shadow-brand-gold"
       />
-      {/* Thin gold divider so the wordmark never fuses with the emblem */}
+      {/* Visible gold divider so the wordmark never fuses with the emblem */}
       <span
         aria-hidden="true"
-        className="hidden h-9 w-px shrink-0 bg-gradient-to-b from-transparent via-gold/60 to-transparent sm:block"
+        className="hidden h-10 w-px shrink-0 rounded-full bg-gold/70 sm:block"
       />
       <span className="hidden whitespace-nowrap leading-tight sm:block">
         <span className="font-display block whitespace-nowrap text-lg font-extrabold tracking-tight text-ink">
@@ -181,7 +181,7 @@ export default function Navbar() {
           scrolled ? "scale-x-100 opacity-100" : "scale-x-0 opacity-0",
         )}
       />
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         {/* Home button (subpages) + logo — both always return to the store */}
         <div className="flex min-w-0 items-center gap-2">
           {!isHome && (
@@ -204,10 +204,10 @@ export default function Navbar() {
               <Link
                 key={link.href}
                 to={link.href}
-                className="group relative rounded-full px-3 py-2 text-sm font-medium whitespace-nowrap text-ink/70 transition-colors hover:text-ink"
+                className="group relative rounded-full px-2.5 py-2 text-sm font-medium whitespace-nowrap text-ink/70 transition-colors hover:text-ink"
               >
                 {link.label}
-                <span className="absolute inset-x-3 -bottom-0.5 h-0.5 origin-center scale-x-0 rounded-full bg-brand-gold-grad transition-transform duration-300 group-hover:scale-x-100" />
+                <span className="absolute inset-x-2.5 -bottom-0.5 h-0.5 origin-center scale-x-0 rounded-full bg-brand-gold-grad transition-transform duration-300 group-hover:scale-x-100" />
               </Link>
             ) : (
               <a
@@ -217,16 +217,16 @@ export default function Navbar() {
                   e.preventDefault();
                   goToHash(link.href);
                 }}
-                className="group relative rounded-full px-3 py-2 text-sm font-medium whitespace-nowrap text-ink/70 transition-colors hover:text-ink"
+                className="group relative rounded-full px-2.5 py-2 text-sm font-medium whitespace-nowrap text-ink/70 transition-colors hover:text-ink"
               >
                 {link.label}
-                <span className="absolute inset-x-3 -bottom-0.5 h-0.5 origin-center scale-x-0 rounded-full bg-brand-gold-grad transition-transform duration-300 group-hover:scale-x-100" />
+                <span className="absolute inset-x-2.5 -bottom-0.5 h-0.5 origin-center scale-x-0 rounded-full bg-brand-gold-grad transition-transform duration-300 group-hover:scale-x-100" />
               </a>
             ),
           )}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           {/* Search — live, filters the storefront grid */}
           <form
             role="search"
@@ -244,7 +244,7 @@ export default function Navbar() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="ابحث عن منتج…"
               aria-label="ابحث عن منتج"
-              className="w-44 rounded-full border border-ink/10 bg-white py-2.5 pr-10 pl-4 text-sm text-ink shadow-soft transition-all duration-300 outline-none placeholder:text-ink/35 focus:w-56 focus:border-brand/40 focus:ring-2 focus:ring-brand/15"
+              className="w-40 rounded-full border border-ink/10 bg-white py-2.5 pr-10 pl-4 text-sm text-ink shadow-soft transition-all duration-300 outline-none placeholder:text-ink/35 focus:w-52 focus:border-brand/40 focus:ring-2 focus:ring-brand/15"
             />
           </form>
 
@@ -321,7 +321,7 @@ export default function Navbar() {
             <button
               type="button"
               onClick={goToAuth}
-              className="hidden items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-brand-deep hover:shadow-brand active:scale-95 sm:flex"
+              className="hidden items-center gap-2 rounded-full bg-brand px-4 py-2.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-brand-deep hover:shadow-brand active:scale-95 sm:flex"
             >
               <User className="size-4" />
               {isAuthenticated ? "حسابي" : "تسجيل الدخول"}
