@@ -201,9 +201,14 @@ export default function Navbar() {
           <Logo settings={settings} onHome={goHome} />
         </div>
 
-        {/* NAVIGATION ZONE — fills the remaining width, never touches the logo */}
+        {/* NAVIGATION ZONE — fills the remaining width, never touches the logo.
+            `justify-content: safe center` centers the links exactly like
+            `justify-center` when there is room, but when the nine nowrap
+            links are wider than the nav box it falls back to start-alignment
+            so the first item (الرئيسية, at the inline-start in RTL) is never
+            clipped by the overflow. */}
         <nav
-          className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 overflow-x-auto lg:flex [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="hidden min-w-0 flex-1 items-center gap-0.5 overflow-x-auto lg:flex [justify-content:safe_center] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           aria-label="القائمة الرئيسية"
         >
           {NAV_LINKS.map((link) =>
