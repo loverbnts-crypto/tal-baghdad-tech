@@ -44,7 +44,7 @@ export const STORE_SECTION_DEFAULTS: StoreSectionConfig[] = [
   { key: "bestLaptops", label: "أفضل اللابتوبات", enabled: true },
   { key: "gaming", label: "أجهزة الألعاب", enabled: true },
   { key: "tablets", label: "الأجهزة اللوحية", enabled: true },
-  { key: "accessories", label: "الإكسسوارات", enabled: true },
+  { key: "accessories", label: "الألعاب والإكسسوارات", enabled: true },
   { key: "used", label: "المستعمل", enabled: true },
   { key: "offers", label: "العروض", enabled: true },
 ];
@@ -130,10 +130,13 @@ export const SECTION_RULES: Record<StoreSectionKey, SectionRule> = {
   accessories: {
     key: "accessories",
     kind: "rail",
+    // Gaming + accessories together — the homepage section is named
+    // «الألعاب والإكسسوارات», so consoles, controllers, headsets,
+    // chargers, covers etc. all land here automatically.
     match:
-      /إكسسوار|اكسسوار|أكسسوار|ملحق|سماعة|ساعة|كابل|شاحن|جراب|قاعدة|باور|power|accessor|headphone|watch/i,
-    eyebrow: "قسم الإكسسوارات",
-    title: "الإكسسوارات",
+      /ألعاب|العاب|بلاي|بليستيشن|بلايستيشن|غيم|غيمر|gaming|ps5|ps4|xbox|ننتندو|نينتندو|إكسسوار|اكسسوار|أكسسوار|ملحق|سماعة|ساعة|كابل|شاحن|جراب|قاعدة|باور|power|accessor|headphone|watch/i,
+    eyebrow: "قسم الألعاب والإكسسوارات",
+    title: "الألعاب والإكسسوارات",
     brands: [],
   },
   used: {

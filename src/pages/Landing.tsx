@@ -67,10 +67,10 @@ export default function Landing() {
   // FOUR product areas on the homepage — each with the SAME compact tidy
   // design, each driven by its category rule so anything published from
   // لوحة التحكم under that category appears there automatically:
-  //  - «الهواتف»        — SECTION_RULES.phones
-  //  - «الحاسبات»       — SECTION_RULES.laptops
-  //  - «الأجهزة اللوحية» — SECTION_RULES.tablets
-  //  - «الإكسسوارات»    — SECTION_RULES.accessories
+  //  - «الهواتف»              — SECTION_RULES.phones
+  //  - «الحاسبات»             — SECTION_RULES.laptops
+  //  - «الأجهزة اللوحية»      — SECTION_RULES.tablets
+  //  - «الألعاب والإكسسوارات» — SECTION_RULES.accessories
   // Admin config (visibility, title) still comes from لوحة التحكم via the
   // typed `storeSections` table; while CMS data loads we fall back to the
   // built-in default so the section never silently disappears.
@@ -149,14 +149,14 @@ export default function Landing() {
                   />
                 )}
 
-                {/* الإكسسوارات — the same exact tidy section; fills up
-                    automatically once accessories are added to the store. */}
+                {/* الألعاب والإكسسوارات — the same exact tidy section; fills up
+                    automatically once gaming / accessories are added to the store. */}
                 {accessoriesCfg && (
                   <ProductsSection
                     config={accessoriesCfg}
                     rule={SECTION_RULES.accessories}
-                    defaultTitle="الإكسسوارات"
-                    defaultSubtitle="سماعات، شواحن، أغطية وإكسسوارات أصلية تناسب جهازك"
+                    defaultTitle="الألعاب والإكسسوارات"
+                    defaultSubtitle="أجهزة ألعاب، سماعات، شواحن وإكسسوارات أصلية تناسب جهازك"
                     emptyIcon={Headphones}
                     tone="white"
                     sectionId="accessories"
