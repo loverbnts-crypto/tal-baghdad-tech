@@ -57,7 +57,7 @@ function useSeo(seo: CmsSeo) {
 export default function Landing() {
   const content = useQuery(api.cms.publicContent);
   const seo = content?.seo ?? CMS_DEFAULTS.seo;
-  const storeSectionsData = useQuery(api.storeSections.publicStoreSections);
+  const storeSectionsData = useQuery(api.cms.publicStoreSections);
 
   const storeSections = useMemo(
     () => mergeStoreConfigs((storeSectionsData ?? []) as StoreSectionConfig[]),

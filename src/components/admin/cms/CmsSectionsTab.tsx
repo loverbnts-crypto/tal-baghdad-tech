@@ -350,9 +350,9 @@ export default function CmsSectionsTab() {
     ...CMS_DEFAULTS.homeSections.sections,
   ]);
 
-  // Store sections now live in the typed `storeSections` Convex table.
-  const storedStore = useQuery(api.storeSections.listStoreSections);
-  const saveStoreSections = useMutation(api.storeSections.saveStoreSections);
+  // Store sections live in the typed `storeSections` Convex table.
+  const storedStore = useQuery(api.cms.listStoreSections);
+  const saveStoreSections = useMutation(api.cms.saveStoreSections);
   const [storeSections, setStoreSections] = useState<StoreSectionConfig[]>(
     STORE_SECTION_DEFAULTS.map((c) => ({ ...c })),
   );
