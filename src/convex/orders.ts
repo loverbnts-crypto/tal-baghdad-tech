@@ -102,6 +102,24 @@ export const getOrderByNumber = query({
 });
 
 /* ------------------------------------------------------------------ */
+/*  Customer queries (signed-in customers only)                        */
+/* ------------------------------------------------------------------ */
+
+/** Customer: the signed-in customer's own orders, newest first. */
+export const myOrders = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) return [];
+    return await ctx.db
+      .query("orders")
+      .withIndex("by_customerId", (q) => q.eq("customerId", userId))
+      .order("desc")
+      .take(100);
+  },
+});
+
+/* ------------------------------------------------------------------ */
 /*  Public mutation — create an order                                  */
 /* ------------------------------------------------------------------ */
 

@@ -318,7 +318,8 @@ const schema = defineSchema(
     })
       .index("by_orderNumber", ["orderNumber"])
       .index("by_status", ["status"])
-      .index("by_customer_phone", ["customer.phone"]),
+      .index("by_customer_phone", ["customer.phone"])
+      .index("by_customerId", ["customerId"]),
 
     // customers — one profile per phone number, auto-created from orders.
     // Re-orders with the same phone update the same profile (no duplicates).

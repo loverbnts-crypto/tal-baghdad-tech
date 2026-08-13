@@ -160,7 +160,11 @@ export default function Navbar() {
     return () => window.clearTimeout(timer);
   }, [location.pathname, location.hash]);
 
-  const goToAuth = () => navigate("/auth");
+  /* Account entry respects the auth state: signed-in users go to the
+     customer account page (/dashboard), signed-out users to login/register. */
+  const goToAccount = () => {
+    navigate(isAuthenticated ? "/dashboard" : "/auth");
+  };
 
   return (
     <header
@@ -336,11 +340,11 @@ export default function Navbar() {
             )}
           </button>
 
-          {/* Auth */}
+          {/* Auth — account entry respects the auth state */}
           {!isLoading && (
             <button
               type="button"
-              onClick={goToAuth}
+              onClick={goToAccount}
               className="hidden items-center gap-2 rounded-full bg-brand px-4 py-2.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-brand-deep hover:shadow-brand active:scale-95 sm:flex"
             >
               <User className="size-4" />
@@ -424,7 +428,7 @@ export default function Navbar() {
                   type="button"
                   onClick={() => {
                     setMobileOpen(false);
-                    goToAuth();
+                    goToAccount();
                   }}
                   className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3.5 text-base font-semibold text-white transition-colors hover:bg-brand-deep"
                 >
