@@ -11,7 +11,6 @@
 import type * as admin from "../admin.js";
 import type * as analytics from "../analytics.js";
 import type * as auth from "../auth.js";
-import type * as auth_emailOtp from "../auth/emailOtp.js";
 import type * as cms from "../cms.js";
 import type * as cmsDefaults from "../cmsDefaults.js";
 import type * as coupons from "../coupons.js";
@@ -38,7 +37,6 @@ declare const fullApi: ApiFromModules<{
   admin: typeof admin;
   analytics: typeof analytics;
   auth: typeof auth;
-  "auth/emailOtp": typeof auth_emailOtp;
   cms: typeof cms;
   cmsDefaults: typeof cmsDefaults;
   coupons: typeof coupons;
