@@ -146,11 +146,10 @@ const TRUST = [
 ];
 
 /* Stacked feature chips on the hero text side — Tel Baghdad's promises.
-   They render on desktop (lg+) like the approved design. On phones and
-   tablets they're hidden to keep the slider uncluttered and fully inside
-   the viewport — the trust strip directly below already carries the same
-   six promises (المنتجات الأصلية، أفضل الأسعار، خدمة ما بعد البيع،
-   التوصيل السريع، الشحن، الدعم الفني). */
+   They render from sm: up (tablet + desktop) exactly like the approved
+   design; only the smallest phones (<640px) hide them so the compact
+   slider stays fully inside the viewport. The trust strip directly below
+   already carries the same six promises for those phones. */
 const HERO_FEATURES = [
   { icon: BadgeCheck, label: "منتجات أصلية" },
   { icon: ShieldCheck, label: "ضمان رسمي" },
@@ -432,10 +431,11 @@ export default function HeroBanner() {
                 · phones (<640): compact vertical stack — smaller type, tight
                   gaps, scaled-down visual, all fully inside the viewport.
                 · tablets (640–1023): compact column at sm, then a proper row
-                  layout at md (like desktop) so nothing ever clips.
+                  layout at md (like desktop) so nothing ever clips. The
+                  feature chips are visible from sm: up exactly as approved.
                 · desktop (lg+): the exact approved layout. */}
             <div className="relative mx-auto flex h-full max-w-7xl flex-col justify-center gap-4 px-5 sm:gap-5 sm:px-10 md:flex-row md:items-center md:justify-between md:gap-8 lg:gap-8 lg:px-16">
-              <div className="max-w-xl text-center md:max-w-sm md:text-start lg:max-w-xl">
+              <div className="max-w-xl text-center md:max-w-md md:text-start lg:max-w-xl">
                 <motion.span
                   initial={{ opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -465,14 +465,15 @@ export default function HeroBanner() {
                   {slide.subtitle}
                 </motion.p>
 
-                {/* Stacked feature chips — rendered on desktop (lg+) as
-                    approved; hidden on phones/tablets where the trust strip
-                    below carries the same six promises. */}
+                {/* Stacked feature chips — rendered from sm: up (tablet and
+                    desktop) as approved; only phones (<640px) hide them so
+                    the compact column stays fully inside the viewport, with
+                    the trust strip right below carrying the same promises. */}
                 <motion.div
                   initial={{ opacity: 0, y: 18 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6, delay: 0.36, ease: EASE }}
-                  className="mt-4 hidden flex-wrap justify-center gap-2 lg:mt-5 lg:flex lg:justify-start"
+                  className="mt-4 hidden flex-wrap justify-center gap-2 sm:flex md:justify-start lg:mt-5 lg:justify-start"
                 >
                   {HERO_FEATURES.map((f) => (
                     <span
