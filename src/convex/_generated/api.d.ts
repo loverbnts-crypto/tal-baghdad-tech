@@ -10,6 +10,7 @@
 
 import type * as admin from "../admin.js";
 import type * as adminBootstrap from "../adminBootstrap.js";
+import type * as adminBootstrapHttp from "../adminBootstrapHttp.js";
 import type * as analytics from "../analytics.js";
 import type * as auth from "../auth.js";
 import type * as authPassword from "../authPassword.js";
@@ -38,6 +39,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   admin: typeof admin;
   adminBootstrap: typeof adminBootstrap;
+  adminBootstrapHttp: typeof adminBootstrapHttp;
   analytics: typeof analytics;
   auth: typeof auth;
   authPassword: typeof authPassword;

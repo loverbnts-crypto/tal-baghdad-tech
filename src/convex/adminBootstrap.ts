@@ -2,8 +2,8 @@ import { ConvexError, v } from "convex/values";
 import { Scrypt } from "lucia";
 import { isStaffRole } from "./roles";
 import {
+  internalMutation,
   mutation,
-  query,
   type MutationCtx,
 } from "./_generated/server";
 
@@ -17,41 +17,26 @@ import {
  * existing row, so the row must be created here.
  *
  * Security model:
- * - The flow is gated by a one-time, short-lived token minted OUT-OF-BAND
- *   (via `createAdminResetToken`, called from the CLI by the site owner —
- *   never exposed in the UI). The token is consumed on first successful use.
- * - The flow only works for STAFF accounts (super_admin / admin / employee)
- *   that do NOT already have a password credential. A regular customer can
- *   never use it to gain admin access, and it can never overwrite an
- *   existing password (that is the job of the signed-in change-password
- *   action, which verifies the current password first).
+ * - The one-time token is minted OUT-OF-BAND only: an HTTP action gated by
+ *   the `ADMIN_BOOTSTRAP_SECRET` server env var generates it (Node crypto)
+ *   and relays it to the site owner, who passes it to the account holder.
+ *   The minting is an INTERNAL mutation — it cannot be called from the
+ *   public frontend, so no visitor can mint a token for an admin email.
+ * - Redemption (`setAdminFirstPassword`) only works for STAFF accounts
+ *   (super_admin / admin / employee) that do NOT already have a password
+ *   credential. A regular customer can never use it to gain admin access,
+ *   and it can never overwrite an existing password (that is the job of the
+ *   signed-in change-password action, which verifies the current password
+ *   first).
  * - The new password is stored ONLY as a Scrypt hash — the exact same
  *   algorithm/parameters the `password` provider uses (lucia's Scrypt). The
  *   hash is round-trip verified BEFORE the token is consumed, so a bad hash
  *   fails the migration without touching the account.
+ * - The token is single-use (deleted on success) and expires after 30 min.
  */
 
 const RESET_SETTING_KEY = "admin_first_password_reset";
 const RESET_TTL_MS = 30 * 60 * 1000; // 30 minutes
-
-function generateToken(): string {
-  try {
-    const c = globalThis.crypto;
-    if (c?.randomUUID) {
-      return `${c.randomUUID().replace(/-/g, "")}${c
-        .randomUUID()
-        .replace(/-/g, "")}`;
-    }
-  } catch {
-    /* fall through to the Math.random fallback */
-  }
-  // Fallback (non-crypto) 32-char hex — adequate for a dev bootstrap token.
-  let s = "";
-  for (let i = 0; i < 32; i += 1) {
-    s += Math.floor(Math.random() * 16).toString(16);
-  }
-  return s;
-}
 
 async function findPendingReset(ctx: MutationCtx) {
   return await ctx.db
@@ -61,45 +46,15 @@ async function findPendingReset(ctx: MutationCtx) {
 }
 
 /**
- * TEMPORARY inspection helper (removed after the migration is verified):
- * lists staff accounts and whether each has a password credential.
+ * INTERNAL: store a pending first-password reset for a staff account.
+ * Never callable from the client — only from the gated HTTP action
+ * (`adminBootstrapHttp.mintAdminResetToken`), which is the one place that
+ * generates the token (Node `crypto`) and relays it to the site owner.
+ * Creating a new token invalidates any previous pending one.
  */
-export const inspectStaffAccounts = query({
-  args: {},
-  handler: async (ctx) => {
-    const all = await ctx.db.query("users").take(500);
-    const staff = all.filter((u) => isStaffRole(u.role));
-    const rows = await Promise.all(
-      staff.map(async (u) => {
-        const accounts = await ctx.db
-          .query("authAccounts")
-          .withIndex("userIdAndProvider", (q) => q.eq("userId", u._id))
-          .take(50);
-        return {
-          userId: u._id,
-          email: u.email ?? null,
-          role: u.role,
-          name: u.name ?? null,
-          hasPassword: accounts.some((a) => a.provider === "password"),
-          providers: accounts.map((a) => a.provider),
-          createdAt: u._creationTime,
-        };
-      }),
-    );
-    return rows;
-  },
-});
-
-/**
- * Mint a one-time first-password token for a staff account that has no
- * password credential. Called out-of-band (site owner via the CLI); the
- * returned token is relayed to the account owner and entered together with
- * the new password in `setAdminFirstPassword`. Creating a new token
- * invalidates any previous pending one.
- */
-export const createAdminResetToken = mutation({
-  args: { email: v.string() },
-  handler: async (ctx, { email }) => {
+export const createAdminResetTokenInternal = internalMutation({
+  args: { email: v.string(), token: v.string() },
+  handler: async (ctx, { email, token }) => {
     const normEmail = email.trim().toLowerCase();
     const user = await ctx.db
       .query("users")
@@ -119,9 +74,7 @@ export const createAdminResetToken = mutation({
       throw new ConvexError("هذا الحساب لديه كلمة مرور بالفعل");
     }
 
-    const token = generateToken();
     const expiresAt = Date.now() + RESET_TTL_MS;
-
     const previous = await findPendingReset(ctx);
     if (previous) await ctx.db.delete(previous._id);
 
@@ -130,17 +83,17 @@ export const createAdminResetToken = mutation({
       value: { email: accountEmail, token, expiresAt },
     });
 
-    return { ok: true, email: accountEmail, token, expiresAt };
+    return { ok: true, email: accountEmail, expiresAt };
   },
 });
 
 /**
  * Establish the FIRST password for a legacy staff account.
  *
- * Requires: a pending one-time token (see `createAdminResetToken`), the
- * account's exact email, and the new password. Refuses customers, refuses
- * accounts that already have a password, and consumes the token so it can
- * only be used once.
+ * Requires: a pending one-time token (minted via the gated HTTP action),
+ * the account's exact email, and the new password. Refuses customers,
+ * refuses accounts that already have a password, and consumes the token so
+ * it can only be used once.
  */
 export const setAdminFirstPassword = mutation({
   args: {
