@@ -9,8 +9,7 @@
  */
 
 import type * as admin from "../admin.js";
-import type * as adminBootstrap from "../adminBootstrap.js";
-import type * as adminBootstrapHttp from "../adminBootstrapHttp.js";
+import type * as adminOtp from "../adminOtp.js";
 import type * as analytics from "../analytics.js";
 import type * as auth from "../auth.js";
 import type * as authPassword from "../authPassword.js";
@@ -26,6 +25,7 @@ import type * as orders from "../orders.js";
 import type * as products from "../products.js";
 import type * as repairs from "../repairs.js";
 import type * as roles from "../roles.js";
+import type * as staffOtp from "../staffOtp.js";
 import type * as users from "../users.js";
 import type * as warranties from "../warranties.js";
 import type * as wishlist from "../wishlist.js";
@@ -38,8 +38,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   admin: typeof admin;
-  adminBootstrap: typeof adminBootstrap;
-  adminBootstrapHttp: typeof adminBootstrapHttp;
+  adminOtp: typeof adminOtp;
   analytics: typeof analytics;
   auth: typeof auth;
   authPassword: typeof authPassword;
@@ -55,6 +54,7 @@ declare const fullApi: ApiFromModules<{
   products: typeof products;
   repairs: typeof repairs;
   roles: typeof roles;
+  staffOtp: typeof staffOtp;
   users: typeof users;
   warranties: typeof warranties;
   wishlist: typeof wishlist;

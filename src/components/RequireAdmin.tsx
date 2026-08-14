@@ -15,7 +15,8 @@ import { Navigate, useLocation, useNavigate } from "react-router";
 /**
  * Guards the whole private admin area:
  * 1. waits for auth to settle,
- * 2. redirects signed-out users to /auth (preserving the returnTo path),
+ * 2. sends signed-out users to the dedicated staff OTP login (/admin/login,
+ *    preserving the returnTo path) — NOT the customer /auth page,
  * 3. runs the first-admin bootstrap for the first registered (non-anonymous)
  *    account and waits for the role to be saved before rendering the dashboard,
  * 4. shows a branded access-denied screen only for signed-in users who are
@@ -66,7 +67,10 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
   if (!isAuthenticated) {
     const returnTo = `${location.pathname}${location.search}`;
     return (
-      <Navigate to={`/auth?returnTo=${encodeURIComponent(returnTo)}`} replace />
+      <Navigate
+        to={`/admin/login?returnTo=${encodeURIComponent(returnTo)}`}
+        replace
+      />
     );
   }
 

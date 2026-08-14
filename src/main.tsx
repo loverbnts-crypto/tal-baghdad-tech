@@ -23,7 +23,7 @@ const RepairPage = lazy(() => import("./pages/Repair.tsx"));
 const RepairTrackPage = lazy(() => import("./pages/RepairTrack.tsx"));
 const WarrantyPage = lazy(() => import("./pages/Warranty.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
-const StaffActivatePage = lazy(() => import("./pages/StaffPasswordActivate.tsx"));
+const AdminLoginPage = lazy(() => import("./pages/admin/AdminLogin.tsx"));
 
 // Private admin area (separate from the public customer site)
 const AdminLayout = lazy(() => import("./pages/admin/AdminLayout.tsx"));
@@ -240,10 +240,7 @@ createRoot(document.getElementById("root")!).render(
                 path="/auth"
                 element={<AuthPage redirectAfterAuth="/dashboard" />}
               />
-              <Route
-                path="/staff/activate"
-                element={<StaffActivatePage />}
-              />
+              <Route path="/admin/login" element={<AdminLoginPage />} />
               <Route
                 path="/wishlist"
                 element={

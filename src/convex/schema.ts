@@ -239,6 +239,19 @@ const schema = defineSchema(
       value: v.any(),
     }).index("by_key", ["key"]),
 
+    // Admin-dashboard-only OTP codes (staff authentication). Completely
+    // separate from customer login: only staff accounts (super_admin / admin
+    // / employee) can request or redeem a code, codes are stored hashed,
+    // expire, and are single-use. See src/convex/staffOtp.ts + adminOtp.ts.
+    staffOtpCodes: defineTable({
+      email: v.string(), // normalized staff email (lowercase, trimmed)
+      userId: v.id("users"), // the staff user the code belongs to
+      codeHash: v.string(), // SHA-256 hex of the 6-digit code
+      expiresAt: v.number(), // epoch ms when the code expires
+      attempts: v.number(), // failed verification attempts
+      createdAt: v.number(), // epoch ms (resend throttling)
+    }).index("by_email", ["email"]),
+
     // product catalog — the single source of truth for the store.
     // Orders, cart, search and the customer website read from this table.
     products: defineTable({
