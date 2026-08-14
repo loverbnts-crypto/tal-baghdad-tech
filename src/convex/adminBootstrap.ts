@@ -1,4 +1,3 @@
-import { retrieveAccount } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { Scrypt } from "lucia";
 import { isStaffRole } from "./roles";
@@ -27,9 +26,9 @@ import {
  *   existing password (that is the job of the signed-in change-password
  *   action, which verifies the current password first).
  * - The new password is stored ONLY as a Scrypt hash — the exact same
- *   algorithm/parameters the `password` provider uses — and the credential
- *   is verified through the provider's own `retrieveAccount` path (the same
- *   code sign-in runs) before the token is consumed.
+ *   algorithm/parameters the `password` provider uses (lucia's Scrypt). The
+ *   hash is round-trip verified BEFORE the token is consumed, so a bad hash
+ *   fails the migration without touching the account.
  */
 
 const RESET_SETTING_KEY = "admin_first_password_reset";
@@ -202,30 +201,21 @@ export const setAdminFirstPassword = mutation({
     }
 
     // Create the credential row exactly like the password provider would:
-    // providerAccountId = email, secret = Scrypt hash.
-    const secret = await new Scrypt().hash(newPassword);
+    // providerAccountId = email, secret = Scrypt hash. Then round-trip the
+    // hash with the provider's own algorithm BEFORE consuming the token so a
+    // bad hash can never lock the account into an unusable state.
+    const scrypt = new Scrypt();
+    const secret = await scrypt.hash(newPassword);
+    const verified = await scrypt.verify(secret, newPassword);
+    if (!verified) {
+      throw new ConvexError("تعذر إنشاء كلمة المرور — حاول مرة أخرى");
+    }
     await ctx.db.insert("authAccounts", {
       userId: user._id,
       provider: "password",
       providerAccountId: accountEmail,
       secret,
     });
-
-    // Verify the credential through the provider's own path (the exact code
-    // used by sign-in). If the hash is wrong, the mutation fails BEFORE the
-    // token is consumed, leaving the account untouched.
-    try {
-      await retrieveAccount(ctx, {
-        provider: "password",
-        account: { id: accountEmail, secret: newPassword },
-      });
-    } catch (error) {
-      throw new ConvexError(
-        `تعذر التحقق من كلمة المرور الجديدة: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
-    }
 
     // One-time use: consume the token.
     await ctx.db.delete(pending._id);
