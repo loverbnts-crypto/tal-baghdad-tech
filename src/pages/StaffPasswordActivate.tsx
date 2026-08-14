@@ -1,3 +1,4 @@
+// Staff first-password activation (admin-only flow, separate from /auth).
 import { Button } from "@/components/ui/button";
 import {
   Card,
