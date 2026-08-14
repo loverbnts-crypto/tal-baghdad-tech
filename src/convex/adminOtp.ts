@@ -7,17 +7,21 @@
  * besides the `staff-otp` provider itself (see staffOtp.ts). It is exposed
  * on the /admin login page only — never on /auth or any customer flow.
  *
- * The email is delivered through the project's VLY integrations gateway
- * (already configured with VLY_INTEGRATION_KEY). No Freebuff authentication
- * and no third-party branding is involved — the email is pure Tel Baghdad.
+ * The code is emailed through Resend (independent transactional email
+ * provider) using RESEND_API_KEY read from the Convex server environment.
+ * No Freebuff authentication, no Freebuff/VLY email gateway and no
+ * third-party branding is involved — the email is pure Tel Baghdad.
+ *
+ * Server-side only: the API key lives in the Convex environment variables
+ * and is never exposed to the client.
  */
 
 import { ConvexError, v } from "convex/values";
 import { action } from "./_generated/server";
 import { internal } from "./_generated/api";
+import { Resend } from "resend";
 import { isStaffRole } from "./roles";
 import { sha256Hex, STAFF_OTP_TTL_MS } from "./staffOtp";
-import { vly } from "../lib/vly-integrations";
 
 /** Cryptographically random 6-digit code (WebCrypto — no Math.random). */
 function generateSixDigitCode(): string {
@@ -71,15 +75,21 @@ export const requestStaffOtp = action({
       expiresAt,
     });
 
-    // Send the code to the staff member's email.
-    if (!process.env.VLY_INTEGRATION_KEY) {
+    // Send the code to the staff member's email via Resend (independent
+    // provider, server-side key only — never a Freebuff gateway).
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey) {
       throw new ConvexError(
-        "خدمة إرسال البريد غير مهيأة — أبلغ مدير الموقع لتكوينها",
+        "خدمة إرسال البريد غير مهيأة — أضف RESEND_API_KEY إلى متغيرات بيئة Convex (Environment Variables) ثم أعد المحاولة",
       );
     }
     const minutes = Math.round(STAFF_OTP_TTL_MS / 60000);
-    const result = await vly.email.send({
-      to: normEmail,
+    const fromEmail =
+      process.env.RESEND_FROM_EMAIL ?? "onboarding@resend.dev";
+    const resend = new Resend(apiKey);
+    const { error } = await resend.emails.send({
+      from: `تل بغداد للتقنيات الحديثة <${fromEmail}>`,
+      to: [normEmail],
       subject: "رمز الدخول إلى لوحة تحكم تل بغداد",
       html: otpEmailHtml(code, minutes),
       text:
@@ -87,8 +97,8 @@ export const requestStaffOtp = action({
         `الرمز صالح لمدة ${minutes} دقائق.\n` +
         "إذا لم تطلب هذا الرمز فتجاهل هذه الرسالة.",
     });
-    if (!result?.success) {
-      console.error("[staff-otp] Email delivery failed:", result?.error);
+    if (error) {
+      console.error("[staff-otp] Resend delivery failed:", error);
       throw new ConvexError(
         "تعذر إرسال الرمز إلى بريدك الإلكتروني — حاول مرة أخرى",
       );
