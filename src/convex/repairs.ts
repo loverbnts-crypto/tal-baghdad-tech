@@ -78,17 +78,15 @@ async function pushStatusEvent(
 /*  Public mutations (customer website)                                */
 /* ------------------------------------------------------------------ */
 
-/** Public: a URL the browser can upload a photo/document to. */
-export const generateUploadUrl = mutation({
-  handler: async (ctx) => {
-    return await ctx.storage.generateUploadUrl();
-  },
-});
-
 /**
  * Public: submit a repair request from the customer website (guests allowed).
  * A sequential request number is minted, uploaded images are resolved to
  * permanent storage URLs, and the request starts in the "received" status.
+ *
+ * Uploads: the browser obtains upload URLs through the ticket-gated
+ * `uploads.requestUploadTicket` + `uploads.generateUploadUrl` mutations
+ * (src/convex/uploads.ts) — this mutation only accepts already-uploaded
+ * storage ids.
  */
 export const submit = mutation({
   args: {

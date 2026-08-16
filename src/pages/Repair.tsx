@@ -302,7 +302,8 @@ export default function RepairPage() {
 
 function RepairContent() {
   const submitRequest = useMutation(api.repairs.submit);
-  const generateUploadUrl = useMutation(api.repairs.generateUploadUrl);
+  const requestUploadTicket = useMutation(api.uploads.requestUploadTicket);
+  const generateUploadUrl = useMutation(api.uploads.generateUploadUrl);
 
   const [form, setForm] = useState<RepairForm>(EMPTY_FORM);
   const [errors, setErrors] = useState<Partial<Record<keyof RepairForm, string>>>({});
@@ -389,7 +390,8 @@ function RepairContent() {
     for (const [bucket, list] of Object.entries(files) as [UploadBucket, { file: File }[]][]) {
       for (const entry of list) {
         try {
-          const postUrl = await generateUploadUrl();
+          const ticket = await requestUploadTicket({ kind: "repair" });
+          const postUrl = await generateUploadUrl({ token: ticket.token });
           const res = await fetch(postUrl, {
             method: "POST",
             headers: { "Content-Type": entry.file.type || "application/octet-stream" },

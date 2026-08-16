@@ -88,19 +88,17 @@ async function pushStatusEvent(
 /*  Public mutations (customer website)                                */
 /* ------------------------------------------------------------------ */
 
-/** Public: a URL the browser can upload a document file to. */
-export const generateUploadUrl = mutation({
-  handler: async (ctx) => {
-    return await ctx.storage.generateUploadUrl();
-  },
-});
-
 /**
  * Public: submit an installment request from the customer website.
  * Guests are allowed (like checkout). Prices/down payment/months are taken
  * as-is (no storefront pricing exists for installments), the monthly payment
  * is computed server-side, a sequential request number is minted, and any
  * uploaded documents are resolved to permanent storage URLs.
+ *
+ * Uploads: the browser obtains upload URLs through the ticket-gated
+ * `uploads.requestUploadTicket` + `uploads.generateUploadUrl` mutations
+ * (src/convex/uploads.ts) — this mutation only accepts already-uploaded
+ * storage ids.
  */
 export const submit = mutation({
   args: {

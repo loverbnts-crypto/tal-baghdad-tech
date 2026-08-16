@@ -247,7 +247,8 @@ export default function InstallmentsPage() {
 function InstallmentsContent() {
   const data = useQuery(api.products.publicList);
   const submitRequest = useMutation(api.installments.submit);
-  const generateUploadUrl = useMutation(api.installments.generateUploadUrl);
+  const requestUploadTicket = useMutation(api.uploads.requestUploadTicket);
+  const generateUploadUrl = useMutation(api.uploads.generateUploadUrl);
 
   const [form, setForm] = useState<InstallmentForm>(EMPTY_FORM);
   const [errors, setErrors] = useState<Partial<Record<keyof InstallmentForm, string>>>({});
@@ -332,7 +333,8 @@ function InstallmentsContent() {
     const uploaded: { storageId: string; name: string }[] = [];
     for (const entry of files) {
       try {
-        const postUrl = await generateUploadUrl();
+        const ticket = await requestUploadTicket({ kind: "installment" });
+        const postUrl = await generateUploadUrl({ token: ticket.token });
         const res = await fetch(postUrl, {
           method: "POST",
           headers: { "Content-Type": entry.file.type || "application/octet-stream" },
