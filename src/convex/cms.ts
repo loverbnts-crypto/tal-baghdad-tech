@@ -1,6 +1,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { hasSectionAccess, isStaffRole } from "./roles";
+import { isStaffSuspended } from "./staffAccess";
 import { storeSectionConfigValidator } from "./schema";
 import {
   CMS_DEFAULTS,
@@ -24,12 +25,13 @@ type Ctx = QueryCtx | MutationCtx;
 /*  Authorization guards                                              */
 /* ------------------------------------------------------------------ */
 
-/** Throws unless the caller may manage website content (Super Admin / Admin). */
+/** Throws unless the caller may manage website content (Super Admin / Admin)
+ *  and is not suspended. */
 async function requireCmsAccess(ctx: Ctx) {
   const userId = await getAuthUserId(ctx);
   if (userId === null) throw new ConvexError("يجب تسجيل الدخول أولاً");
   const user = await ctx.db.get(userId);
-  if (!user || !isStaffRole(user.role)) {
+  if (!user || !isStaffRole(user.role) || isStaffSuspended(user)) {
     throw new ConvexError("غير مصرح — هذه المنطقة للمشرفين فقط");
   }
   if (!hasSectionAccess(user.role, "cms")) {

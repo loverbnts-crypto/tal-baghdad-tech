@@ -13,6 +13,7 @@ import {
 } from "./roles";
 import { roleValidator } from "./schema";
 import { computeStaffSyncOutcome } from "./staffSync";
+import { isStaffSuspended } from "./staffAccess";
 import {
   mutation,
   query,
@@ -27,23 +28,27 @@ type Ctx = QueryCtx | MutationCtx;
 /*  Authorization guards                                              */
 /* ------------------------------------------------------------------ */
 
+/** Throws unless the caller is signed in as a Super Admin and not suspended. */
 async function requireSuperAdmin(ctx: Ctx) {
   const userId = await getAuthUserId(ctx);
   if (userId === null) throw new ConvexError("يجب تسجيل الدخول أولاً");
   const user = await ctx.db.get(userId);
-  if (!user || user.role !== ROLES.SUPER_ADMIN) {
+  if (!user || user.role !== ROLES.SUPER_ADMIN || isStaffSuspended(user)) {
     throw new ConvexError("غير مصرح — هذه العملية للمدير العام فقط");
   }
   return { userId, user };
 }
 
+/** Throws unless the caller is signed in with an ACTIVE Super Admin / Admin
+ *  (suspended staff are rejected even with an old session). */
 async function requireStaffAccess(ctx: Ctx) {
   const userId = await getAuthUserId(ctx);
   if (userId === null) throw new ConvexError("يجب تسجيل الدخول أولاً");
   const user = await ctx.db.get(userId);
   if (
     !user ||
-    (user.role !== ROLES.SUPER_ADMIN && user.role !== ROLES.ADMIN)
+    (user.role !== ROLES.SUPER_ADMIN && user.role !== ROLES.ADMIN) ||
+    isStaffSuspended(user)
   ) {
     throw new ConvexError("غير مصرح — هذه المنطقة للمشرفين فقط");
   }
@@ -229,6 +234,11 @@ export const effectiveSections = query({
     if (userId === null) return { sections: [] as AdminSection[] };
     const user = await ctx.db.get(userId);
     if (!user) return { sections: [] as AdminSection[] };
+
+    // Suspended staff never see the admin area — even with an old session.
+    if (isStaffSuspended(user)) {
+      return { sections: [] as AdminSection[] };
+    }
 
     // Super Admin always has full access.
     if (user.role === ROLES.SUPER_ADMIN) {

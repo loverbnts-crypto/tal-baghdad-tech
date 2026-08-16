@@ -7,6 +7,7 @@ import {
   type OrderStatus,
 } from "./schema";
 import { isStaffRole, ROLES } from "./roles";
+import { isStaffSuspended } from "./staffAccess";
 import { canViewOrder } from "./orderAccess";
 import { normalizePhone, recomputeCustomer } from "./customers";
 import { applyCoupon, normalizeCode, type CouponApplyItem } from "./coupons";
@@ -58,12 +59,13 @@ async function pushStatusEvent(
 /*  Authorization guards                                              */
 /* ------------------------------------------------------------------ */
 
-/** Throws unless the caller is signed in with any staff role. */
+/** Throws unless the caller is signed in with any ACTIVE staff role
+ *  (suspended staff are rejected even with an old session). */
 async function requireStaffAccess(ctx: Ctx) {
   const userId = await getAuthUserId(ctx);
   if (userId === null) throw new ConvexError("يجب تسجيل الدخول أولاً");
   const user = await ctx.db.get(userId);
-  if (!user || !isStaffRole(user.role)) {
+  if (!user || !isStaffRole(user.role) || isStaffSuspended(user)) {
     throw new ConvexError("غير مصرح — هذه المنطقة للمشرفين فقط");
   }
   return { userId, user };

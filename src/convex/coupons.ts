@@ -7,6 +7,7 @@ import {
   deliveryMethodValidator,
 } from "./schema";
 import { hasSectionAccess, isStaffRole } from "./roles";
+import { isStaffSuspended } from "./staffAccess";
 import { normalizePhone } from "./customers";
 import {
   mutation,
@@ -25,12 +26,13 @@ export const DEFAULT_OTHER_FEE = 7000;
 /*  Authorization guards                                              */
 /* ------------------------------------------------------------------ */
 
-/** Throws unless the caller may manage coupons (Super Admin / Admin). */
+/** Throws unless the caller may manage coupons (Super Admin / Admin)
+ *  and is not suspended. */
 async function requireCouponsAccess(ctx: Ctx) {
   const userId = await getAuthUserId(ctx);
   if (userId === null) throw new ConvexError("يجب تسجيل الدخول أولاً");
   const user = await ctx.db.get(userId);
-  if (!user || !isStaffRole(user.role)) {
+  if (!user || !isStaffRole(user.role) || isStaffSuspended(user)) {
     throw new ConvexError("غير مصرح — هذه المنطقة للمشرفين فقط");
   }
   if (!hasSectionAccess(user.role, "coupons")) {

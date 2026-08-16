@@ -21,6 +21,7 @@ import { action } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { Resend } from "resend";
 import { isStaffRole } from "./roles";
+import { isStaffSuspended } from "./staffAccess";
 import { sha256Hex, STAFF_OTP_TTL_MS } from "./staffOtp";
 
 /** Cryptographically random 6-digit code (WebCrypto — no Math.random). */
@@ -63,6 +64,12 @@ export const requestStaffOtp = action({
       throw new ConvexError(
         "هذا البريد غير مسجّل كأحد أعضاء فريق العمل — الدخول مخصص للمشرفين فقط",
       );
+    }
+
+    // Suspended staff cannot request a code at all — no OTP is ever issued
+    // to a suspended account.
+    if (isStaffSuspended(user)) {
+      throw new ConvexError("حسابك موقوف مؤقتاً — تواصل مع الإدارة");
     }
 
     const code = generateSixDigitCode();

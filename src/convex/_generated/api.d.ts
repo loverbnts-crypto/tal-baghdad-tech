@@ -27,6 +27,7 @@ import type * as products from "../products.js";
 import type * as rateLimit from "../rateLimit.js";
 import type * as repairs from "../repairs.js";
 import type * as roles from "../roles.js";
+import type * as staffAccess from "../staffAccess.js";
 import type * as staffOtp from "../staffOtp.js";
 import type * as staffSync from "../staffSync.js";
 import type * as uploadAccess from "../uploadAccess.js";
@@ -62,6 +63,7 @@ declare const fullApi: ApiFromModules<{
   rateLimit: typeof rateLimit;
   repairs: typeof repairs;
   roles: typeof roles;
+  staffAccess: typeof staffAccess;
   staffOtp: typeof staffOtp;
   staffSync: typeof staffSync;
   uploadAccess: typeof uploadAccess;

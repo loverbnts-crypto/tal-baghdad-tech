@@ -1,6 +1,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { ROLES, type Role } from "./roles";
+import { isStaffSuspended } from "./staffAccess";
 import { roleValidator } from "./schema";
 import {
   mutation,
@@ -21,11 +22,15 @@ async function getAuthedUser(ctx: AdminCtx) {
   return user ? { userId, user } : null;
 }
 
-/** Throws unless the caller is signed in as a Super Admin. */
+/** Throws unless the caller is signed in as an ACTIVE Super Admin
+ *  (suspended staff are rejected even with an old session). */
 async function requireSuperAdmin(ctx: AdminCtx) {
   const authed = await getAuthedUser(ctx);
   if (!authed) throw new ConvexError("يجب تسجيل الدخول أولاً");
-  if (authed.user.role !== ROLES.SUPER_ADMIN) {
+  if (
+    authed.user.role !== ROLES.SUPER_ADMIN ||
+    isStaffSuspended(authed.user)
+  ) {
     throw new ConvexError("غير مصرح — هذه العملية للمدير العام فقط");
   }
   return authed;

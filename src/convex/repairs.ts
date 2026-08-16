@@ -2,6 +2,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { repairStatusValidator, type RepairStatus } from "./schema";
 import { hasSectionAccess, isStaffRole, ROLES } from "./roles";
+import { isStaffSuspended } from "./staffAccess";
 import { normalizePhone } from "./customers";
 import {
   buildRateLimitError,
@@ -29,12 +30,13 @@ export const ESTIMATED_RESPONSE_HOURS = 24;
 /*  Authorization guards                                              */
 /* ------------------------------------------------------------------ */
 
-/** Throws unless the caller is signed in with any staff role. */
+/** Throws unless the caller is signed in with any ACTIVE staff role
+ *  (suspended staff are rejected even with an old session). */
 async function requireStaffAccess(ctx: Ctx) {
   const userId = await getAuthUserId(ctx);
   if (userId === null) throw new ConvexError("يجب تسجيل الدخول أولاً");
   const user = await ctx.db.get(userId);
-  if (!user || !isStaffRole(user.role)) {
+  if (!user || !isStaffRole(user.role) || isStaffSuspended(user)) {
     throw new ConvexError("غير مصرح — هذه المنطقة للمشرفين فقط");
   }
   return { userId, user };

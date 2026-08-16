@@ -17,6 +17,9 @@
  * Security:
  *  - Every step re-checks the account is staff (super_admin / admin /
  *    employee). A regular customer can never request or redeem a code.
+ *  - A SUSPENDED staff account (suspendedAt set) can never request a code
+ *    (adminOtp.ts) nor redeem one (see verifyStaffOtpInternal below) — even
+ *    if a previously issued code leaked.
  *  - Codes are stored hashed (SHA-256 — the same primitive the auth library
  *    itself uses), expire after 10 minutes, allow 5 attempts, and are
  *    single-use (deleted on success).
@@ -29,6 +32,7 @@ import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery } from "./_generated/server";
 import { isStaffRole } from "./roles";
+import { isStaffSuspended } from "./staffAccess";
 
 export const STAFF_OTP_TTL_MS = 10 * 60 * 1000; // code validity window
 export const STAFF_OTP_MAX_ATTEMPTS = 5; // failed attempts before invalidation
@@ -132,6 +136,13 @@ export const verifyStaffOtpInternal = internalMutation({
     if (!user || !isStaffRole(user.role)) {
       await ctx.db.delete(record._id);
       throw new ConvexError("هذا البريد غير مصرح له بدخول لوحة التحكم");
+    }
+
+    // Suspended staff can never redeem a code — even one that leaked. The
+    // code is consumed so a suspended account cannot keep retrying it.
+    if (isStaffSuspended(user)) {
+      await ctx.db.delete(record._id);
+      throw new ConvexError("حسابك موقوف مؤقتاً — تواصل مع الإدارة");
     }
 
     // Single-use: consume the code.

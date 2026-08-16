@@ -2,6 +2,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import type { CustomerTier, OrderStatus } from "./schema";
 import { isStaffRole } from "./roles";
+import { isStaffSuspended } from "./staffAccess";
 import { query, type QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 
@@ -9,11 +10,13 @@ import type { Id } from "./_generated/dataModel";
 /*  Authorization guard                                               */
 /* ------------------------------------------------------------------ */
 
+/** Throws unless the caller is signed in with any ACTIVE staff role
+ *  (suspended staff are rejected even with an old session). */
 async function requireStaffAccess(ctx: QueryCtx) {
   const userId = await getAuthUserId(ctx);
   if (userId === null) throw new ConvexError("يجب تسجيل الدخول أولاً");
   const user = await ctx.db.get(userId);
-  if (!user || !isStaffRole(user.role)) {
+  if (!user || !isStaffRole(user.role) || isStaffSuspended(user)) {
     throw new ConvexError("غير مصرح — هذه المنطقة للمشرفين فقط");
   }
   return { userId, user };
