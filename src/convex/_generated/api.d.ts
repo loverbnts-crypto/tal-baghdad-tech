@@ -21,6 +21,7 @@ import type * as employees from "../employees.js";
 import type * as http from "../http.js";
 import type * as inquiries from "../inquiries.js";
 import type * as installments from "../installments.js";
+import type * as orderAccess from "../orderAccess.js";
 import type * as orders from "../orders.js";
 import type * as products from "../products.js";
 import type * as repairs from "../repairs.js";
@@ -50,6 +51,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   inquiries: typeof inquiries;
   installments: typeof installments;
+  orderAccess: typeof orderAccess;
   orders: typeof orders;
   products: typeof products;
   repairs: typeof repairs;
