@@ -117,7 +117,7 @@ const freshTicket = {
 const firstUse = isUploadTicketUsable(freshTicket, freshTicket.token, now);
 assert(firstUse.ok === true, "first exchange of a valid ticket → allowed");
 
-const afterUse: typeof freshTicket = { ...freshTicket, usedAt: now };
+const afterUse = { ...freshTicket, usedAt: now };
 const secondUse = isUploadTicketUsable(afterUse, freshTicket.token, now);
 assert(
   secondUse.ok === false && /مستخدم مسبقاً/.test(secondUse.ok ? "" : secondUse.reason),
@@ -135,7 +135,7 @@ const expiredTicket = {
 };
 const expiredUse = isUploadTicketUsable(expiredTicket, expiredTicket.token, now);
 assert(
-  expiredUse.ok === false && /انتهت الصلاحية/.test(expiredUse.ok ? "" : expiredUse.reason),
+  expiredUse.ok === false && /انتهت صلاحية/.test(expiredUse.ok ? "" : expiredUse.reason),
   "expired ticket → denied",
 );
 
