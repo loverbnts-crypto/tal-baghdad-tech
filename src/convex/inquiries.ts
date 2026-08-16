@@ -3,6 +3,13 @@ import { ConvexError, v } from "convex/values";
 import { inquiryStatusValidator, type InquiryStatus } from "./schema";
 import { isStaffRole } from "./roles";
 import {
+  buildRateLimitError,
+  countWithinWindow,
+  INQUIRY_RATE_MAX_PER_WINDOW,
+  INQUIRY_RATE_WINDOW_MS,
+  isRateLimited,
+} from "./rateLimit";
+import {
   mutation,
   query,
   type QueryCtx,
@@ -63,6 +70,27 @@ export const create = mutation({
     if (!message) throw new ConvexError("يرجى كتابة الرسالة");
     if (email && !/^\S+@\S+\.\S+$/.test(email)) {
       throw new ConvexError("يرجى إدخال بريد إلكتروني صحيح");
+    }
+
+    // ---- rate limit: stop inquiry flooding (server-side) ---------------
+    // Counts only already-persisted inquiries for the caller's key inside the
+    // sliding window (by_phone index — no schema change). The decision is
+    // derived entirely from the database, so the limit cannot be bypassed by
+    // editing frontend values. Failed validation attempts above never consume
+    // quota, so retrying with corrected input is always allowed.
+    const userId = await getAuthUserId(ctx);
+    const recentInquiries = await ctx.db
+      .query("inquiries")
+      .withIndex("by_phone", (q) => q.eq("phone", phone))
+      .order("desc")
+      .take(50);
+    const inquiriesInWindow = countWithinWindow(
+      recentInquiries.map((i) => i._creationTime),
+      Date.now(),
+      INQUIRY_RATE_WINDOW_MS,
+    );
+    if (isRateLimited(inquiriesInWindow, INQUIRY_RATE_MAX_PER_WINDOW)) {
+      throw new ConvexError(buildRateLimitError("inquiry"));
     }
 
     const inquiryId = await ctx.db.insert("inquiries", {

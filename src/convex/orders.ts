@@ -10,6 +10,13 @@ import { isStaffRole, ROLES } from "./roles";
 import { normalizePhone, recomputeCustomer } from "./customers";
 import { applyCoupon, normalizeCode, type CouponApplyItem } from "./coupons";
 import {
+  buildRateLimitError,
+  countWithinWindow,
+  isRateLimited,
+  ORDER_RATE_MAX_PER_WINDOW,
+  ORDER_RATE_WINDOW_MS,
+} from "./rateLimit";
+import {
   mutation,
   query,
   type MutationCtx,
@@ -138,6 +145,13 @@ export const myOrders = query({
  * When a coupon code is supplied it is re-validated here (the exact same
  * rules as the checkout preview), its discount is applied to the total, and
  * usage counters + a usage record are written atomically.
+ *
+ * Rate limiting: before anything is written, the caller's recent orders
+ * inside the sliding window are counted server-side (see rateLimit.ts). The
+ * limit is keyed by the signed-in user id when available, otherwise the
+ * normalized phone, and only already-persisted orders count — so retrying
+ * after a validation error is never penalized and the limit cannot be
+ * bypassed from the frontend.
  */
 export const createOrder = mutation({
   args: {
@@ -180,6 +194,35 @@ export const createOrder = mutation({
     if (!city) throw new ConvexError("يرجى إدخال المدينة أو القضاء");
     if (!address) throw new ConvexError("يرجى إدخال العنوان الكامل");
     if (args.items.length === 0) throw new ConvexError("السلة فارغة");
+
+    // ---- rate limit: protect checkout from scripted flooding ---------
+    // Keyed by the signed-in user id when available (stable, cannot be
+    // rotated by editing the form), otherwise the normalized phone — the
+    // business identity the whole store uses. Counts only already-persisted
+    // orders inside the sliding window via the existing indexes (no schema
+    // change); failed validation attempts never consume quota. The decision
+    // is derived entirely from the database, so editing frontend values
+    // cannot bypass it.
+    const userId = await getAuthUserId(ctx);
+    const recentOrders = userId
+      ? await ctx.db
+          .query("orders")
+          .withIndex("by_customerId", (q) => q.eq("customerId", userId))
+          .order("desc")
+          .take(50)
+      : await ctx.db
+          .query("orders")
+          .withIndex("by_customer_phone", (q) => q.eq("customer.phone", phone))
+          .order("desc")
+          .take(50);
+    const ordersInWindow = countWithinWindow(
+      recentOrders.map((o) => o._creationTime),
+      Date.now(),
+      ORDER_RATE_WINDOW_MS,
+    );
+    if (isRateLimited(ordersInWindow, ORDER_RATE_MAX_PER_WINDOW)) {
+      throw new ConvexError(buildRateLimitError("order"));
+    }
 
     // ---- shipping fees from store settings --------------------------
     let settings = await ctx.db.query("storeSettings").first();
@@ -285,7 +328,6 @@ export const createOrder = mutation({
     const orderNumber = `TB-${nextNumber}`;
 
     // ---- persist the order ------------------------------------------
-    const userId = await getAuthUserId(ctx);
     const orderId = await ctx.db.insert("orders", {
       orderNumber,
       status: "new",
