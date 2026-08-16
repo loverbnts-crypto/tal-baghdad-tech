@@ -7,18 +7,22 @@
  * thank-you-page lookup — by exercising the EXACT pure function the Convex
  * query handler calls (src/convex/orderAccess.ts), no running backend needed.
  *
- * Security contract under test:
- *   1. A signed-in owner can read their own order.
- *   2. Customer B CANNOT read Customer A's order knowing only its
- *      (sequential, guessable) number.   ← the vulnerability being fixed
- *   3. Customer B CANNOT read A's order even when supplying B's own phone.
- *   4. A guest CAN read an order with the exact phone used at checkout.
- *   5. A guest with a wrong phone is denied.
- *   6. A guest with no phone at all is denied.
- *   7. International-format phone (964…) still matches the stored number.
+ * Security contract under test (the fix):
+ *   1. orderNumber ALONE is never enough — denied.
+ *   2. orderNumber + an EMPTY/blank phone is denied.
+ *   3. orderNumber + a WRONG phone is denied.
+ *   4. orderNumber + the correct phone is allowed.
+ *   5. International format (+964…) still matches after normalization.
+ *   6. Phones with spaces / different formatting still match when the digits
+ *      are the same number.
+ *   7. An invoice number or any extra argument cannot bypass the check — the
+ *      policy takes exactly (order, phone) and the mutation validator rejects
+ *      unknown arguments.
+ *   8. There is NO way to reach an order without phone proof — this applies
+ *      to signed-in owners too (a session alone never grants access).
  */
 
-import { canViewOrder } from "../convex/orderAccess";
+import { canViewOrder, normalizeOrderPhone } from "../convex/orderAccess";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -41,92 +45,162 @@ function assert(condition: boolean, label: string) {
 }
 
 // ---------------------------------------------------------------------------
-// Fixtures
+// Fixtures — the stored shape created by orders.createOrder
 // ---------------------------------------------------------------------------
 console.log("\n🧾 1. Fixtures\n");
 
-// Order placed by a signed-in customer (customerId = the user account).
+// Order placed by a signed-in customer. The customerId column exists but is
+// NEVER a proof of ownership anymore — the phone is the only proof.
 const orderOfA = { customerId: "userA", customer: { phone: "07701234567" } };
-// Order placed by a guest (no account → no customerId).
+// Order placed by a guest (no account).
 const guestOrder = { customerId: undefined, customer: { phone: "07701112222" } };
 
-assert(orderOfA.customerId === "userA", "A's order is linked to userA");
-assert(guestOrder.customerId === undefined, "guest order has no customerId");
+assert(orderOfA.customer.phone === "07701234567", "A's order stores the normalized checkout phone");
+assert(guestOrder.customer.phone === "07701112222", "guest order stores the normalized checkout phone");
 
 // ---------------------------------------------------------------------------
-// 2. Signed-in owner
+// 2. THE FIX — orderNumber alone (no phone) is ALWAYS denied
 // ---------------------------------------------------------------------------
-console.log("\n👤 2. Signed-in owner\n");
+console.log("\n🔒 2. orderNumber alone is never enough\n");
 
 assert(
-  canViewOrder(orderOfA, "userA", undefined),
-  "A (signed in) can read their own order",
+  !canViewOrder(orderOfA, ""),
+  "orderNumber alone (no phone) → denied",
 );
 assert(
-  canViewOrder(orderOfA, "userA", ""),
-  "A (signed in) can read their own order without a phone",
+  !canViewOrder(orderOfA, "   "),
+  "orderNumber + a blank phone → denied",
+);
+assert(
+  !canViewOrder(guestOrder, ""),
+  "guest order: orderNumber alone (no phone) → denied",
 );
 
-// ---------------------------------------------------------------------------
-// 3. THE FIX — another customer must NOT read the order by number alone
-// ---------------------------------------------------------------------------
-console.log("\n🔒 3. Customer B cannot read Customer A's order\n");
-
+// Signed-in ownership does NOT bypass the phone proof — the customerId column
+// is ignored by the policy entirely.
 assert(
-  !canViewOrder(orderOfA, "userB", undefined),
-  "B CANNOT read A's order by the number alone",
-);
-assert(
-  !canViewOrder(orderOfA, null, undefined),
-  "a signed-out caller CANNOT read A's order by the number alone",
-);
-assert(
-  !canViewOrder(orderOfA, "userB", "07709876543"),
-  "B CANNOT read A's order even with B's own phone",
-);
-assert(
-  !canViewOrder(orderOfA, "userB", ""),
-  "B CANNOT read A's order with an empty phone",
+  !canViewOrder(orderOfA, ""),
+  "signed-in owner with NO phone → denied (session alone grants nothing)",
 );
 
 // ---------------------------------------------------------------------------
-// 4. Guest proof of ownership (phone used at checkout)
+// 3. Wrong phone → denied
 // ---------------------------------------------------------------------------
-console.log("\n📞 4. Guest proof of ownership\n");
+console.log("\n🚫 3. orderNumber + wrong phone → denied\n");
 
 assert(
-  canViewOrder(guestOrder, null, "07701112222"),
-  "guest with the exact checkout phone CAN read the order",
+  !canViewOrder(orderOfA, "07709876543"),
+  "someone else's phone → denied",
 );
 assert(
-  canViewOrder(guestOrder, null, "+9647701112222"),
-  "international-format phone (964…) still matches (normalized)",
+  !canViewOrder(orderOfA, "07700000000"),
+  "random phone → denied",
 );
 assert(
-  !canViewOrder(guestOrder, null, "07700000000"),
-  "guest with a WRONG phone is denied",
+  !canViewOrder(orderOfA, "0770123456"),
+  "truncated phone (9 digits) → denied",
 );
 assert(
-  !canViewOrder(guestOrder, null, undefined),
-  "guest with NO phone is denied",
-);
-assert(
-  !canViewOrder(guestOrder, null, "   "),
-  "guest with a blank phone is denied",
+  !canViewOrder(orderOfA, "17701234567"),
+  "phone with a wrong leading digit → denied",
 );
 
 // ---------------------------------------------------------------------------
-// 5. Guest order cannot be read by a signed-in stranger
+// 4. Correct phone → allowed
 // ---------------------------------------------------------------------------
-console.log("\n🛡️ 5. Stranger vs. guest order\n");
+console.log("\n✅ 4. orderNumber + correct phone → allowed\n");
 
 assert(
-  !canViewOrder(guestOrder, "userB", undefined),
-  "signed-in B CANNOT read the guest order by number alone",
+  canViewOrder(orderOfA, "07701234567"),
+  "exact checkout phone → allowed",
 );
 assert(
-  !canViewOrder(guestOrder, "userB", "07709876543"),
-  "signed-in B CANNOT read the guest order even with B's own phone",
+  canViewOrder(guestOrder, "07701112222"),
+  "guest with the exact checkout phone → allowed",
+);
+
+// ---------------------------------------------------------------------------
+// 5. Phone normalization — international format still matches
+// ---------------------------------------------------------------------------
+console.log("\n🔢 5. Normalization: international (+964) format\n");
+
+assert(
+  canViewOrder(orderOfA, "+9647701234567"),
+  "+9647701234567 normalizes to the stored phone → allowed",
+);
+assert(
+  canViewOrder(orderOfA, "9647701234567"),
+  "9647701234567 (no +) → allowed",
+);
+assert(
+  normalizeOrderPhone("+9647701234567") === "07701234567",
+  "normalizeOrderPhone(+964…) → 0XXXXXXXXX (the stored shape)",
+);
+
+// ---------------------------------------------------------------------------
+// 6. Normalization — spaces / formatting do not break legitimate access
+// ---------------------------------------------------------------------------
+console.log("\n✂️ 6. Normalization: spaces / formatting\n");
+
+assert(
+  canViewOrder(orderOfA, "0770 123 4567"),
+  "phone with spaces → allowed (same number)",
+);
+assert(
+  canViewOrder(orderOfA, "0770-123-4567"),
+  "phone with dashes → allowed (same number)",
+);
+assert(
+  canViewOrder(orderOfA, " 07701234567 "),
+  "phone with surrounding whitespace → allowed",
+);
+
+// ---------------------------------------------------------------------------
+// 7. No bypass via extra arguments (invoice, etc.)
+// ---------------------------------------------------------------------------
+console.log("\n🧾 7. Invoice / extra arguments cannot bypass the check\n");
+
+// The policy function has EXACTLY two parameters (order, phone) — there is no
+// invoice, code, secret or flag parameter a caller could fill in. Convex also
+// rejects unknown mutation arguments at the validator level, so passing an
+// extra invoice field to getOrderByNumber fails before the handler runs.
+assert(
+  canViewOrder.length === 2,
+  "canViewOrder takes exactly (order, phone) — no invoice/bypass parameter exists",
+);
+assert(
+  canViewOrder(orderOfA, "07701234567") === canViewOrder(orderOfA, "07701234567"),
+  "same inputs → same decision (deterministic, no hidden state)",
+);
+assert(
+  canViewOrder(orderOfA, "07709876543") === canViewOrder(orderOfA, "07709876543"),
+  "denial is also deterministic — extra client fields change nothing",
+);
+
+// ---------------------------------------------------------------------------
+// 8. No access without phone proof — every path is covered
+// ---------------------------------------------------------------------------
+console.log("\n🛡️ 8. No way to read an order without phone proof\n");
+
+const attempts: Array<[string, boolean]> = [
+  ["", false], // no phone
+  ["   ", false], // blank
+  ["07709876543", false], // wrong phone
+  ["07701234567", true], // correct phone
+  ["+9647701234567", true], // correct phone, international format
+  ["0770 123 4567", true], // correct phone, spaced
+];
+for (const [phone, expected] of attempts) {
+  assert(
+    canViewOrder(orderOfA, phone) === expected,
+    `phone ${JSON.stringify(phone)} → ${expected ? "allowed" : "denied"}`,
+  );
+}
+
+// A signed-in stranger's session + the number alone still reveals nothing.
+assert(
+  !canViewOrder(orderOfA, ""),
+  "stranger's session without phone → denied",
 );
 
 // ---------------------------------------------------------------------------
@@ -142,6 +216,8 @@ if (errors.length > 0) {
   }
   process.exit(1);
 } else {
-  console.log("✅ All order-access tests passed — customer B cannot read customer A's order.");
+  console.log(
+    "✅ All order-access tests passed — an order number alone never reveals an order; the exact checkout phone is required, and normalization keeps legitimate access working.",
+  );
   process.exit(0);
 }

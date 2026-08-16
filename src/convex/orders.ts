@@ -7,6 +7,7 @@ import {
   type OrderStatus,
 } from "./schema";
 import { isStaffRole, ROLES } from "./roles";
+import { canViewOrder } from "./orderAccess";
 import { normalizePhone, recomputeCustomer } from "./customers";
 import { applyCoupon, normalizeCode, type CouponApplyItem } from "./coupons";
 import {
@@ -96,15 +97,21 @@ export const getShippingSettings = query({
   },
 });
 
-/** Public: an order by its order number (shown on the thank-you page). */
+/** Public: an order by its number + the phone used at checkout.
+ *  Ownership is verified server-side (src/convex/orderAccess.ts): the number
+ *  alone never reveals anything — the caller must prove the exact phone.
+ *  Returns null for a missing order OR a phone mismatch (no data leaks). */
 export const getOrderByNumber = query({
-  args: { orderNumber: v.string() },
-  handler: async (ctx, { orderNumber }) => {
+  args: { orderNumber: v.string(), phone: v.string() },
+  handler: async (ctx, { orderNumber, phone }) => {
     const order = await ctx.db
       .query("orders")
       .withIndex("by_orderNumber", (q) => q.eq("orderNumber", orderNumber))
       .first();
-    return order ?? null;
+    if (!order) return null;
+    // A missing/blank phone never matches — ownership must always be proven.
+    if (!canViewOrder(order, phone)) return null;
+    return order;
   },
 });
 

@@ -189,6 +189,10 @@ function CheckoutInner() {
         couponCode: couponCheck?.valid ? couponCheck.code : undefined,
       });
       if (!order) throw new Error("تعذر إنشاء الطلب");
+      // Remember the phone used at checkout — it is the ownership proof the
+      // order lookup requires server-side (the number alone never reveals an
+      // order). Kept in sessionStorage so it never survives a tab close.
+      sessionStorage.setItem("tb_last_order_phone", order.customer.phone);
       navigate(`/order-success/${order.orderNumber}`, { replace: true });
     } catch (error) {
       const data = (error as { data?: unknown } | null)?.data;

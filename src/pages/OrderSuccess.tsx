@@ -22,9 +22,14 @@ import { Link, useParams } from "react-router";
 
 export default function OrderSuccess() {
   const { orderNumber } = useParams<{ orderNumber: string }>();
+  // The phone used at checkout (kept in sessionStorage by the checkout page)
+  // is the ownership proof the server requires — the number alone is never
+  // enough to read an order.
   const order = useQuery(
     api.orders.getOrderByNumber,
-    orderNumber ? { orderNumber } : "skip",
+    orderNumber
+      ? { orderNumber, phone: sessionStorage.getItem("tb_last_order_phone") ?? "" }
+      : "skip",
   );
 
   return (

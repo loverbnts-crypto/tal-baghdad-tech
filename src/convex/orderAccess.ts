@@ -6,11 +6,12 @@
  * backend (src/scripts/verify-order-access.ts).
  *
  * The rule (enforced server-side by the handler):
- *  - Signed-in customer → only their OWN order (customerId match).
- *  - Guest → orderNumber + the exact phone used at checkout (normalized),
- *    the same proof pattern as repairs.track.
- *  - Everything else → denied. A sequential order number alone is never
- *    enough to read another customer's order.
+ *  - orderNumber ALONE is NEVER enough to reveal an order. The caller must
+ *    prove ownership with the phone used at checkout.
+ *  - orderNumber + the exact phone used at checkout (normalized) → allowed.
+ *  - Everything else (no phone, blank phone, wrong phone) → denied. The phone
+ *    proof applies to signed-in customers too — a session alone is never
+ *    enough to read an order by its (sequential, guessable) number.
  */
 
 /** Normalize a phone number to 0XXXXXXXXX (Iraqi format) — mirrors
@@ -23,19 +24,13 @@ export function normalizeOrderPhone(raw: string): string {
 }
 
 /** Decide whether a caller may view an order.
- *  @param order   the order document (only ownership fields are read)
- *  @param userId  the authenticated user id, or null when signed out
- *  @param phone   the raw phone supplied by a guest (optional)
+ *  @param order  the order document (only the stored customer phone is read)
+ *  @param phone  the phone supplied by the caller — required, normalized here
  */
 export function canViewOrder(
-  order: { customerId?: string | null; customer: { phone: string } },
-  userId: string | null,
-  phone: string | undefined,
+  order: { customer: { phone: string } },
+  phone: string,
 ): boolean {
-  // Signed-in owner: the order must belong to this exact account.
-  if (userId !== null && order.customerId === userId) return true;
-
-  // Guests must prove ownership with the phone used at checkout.
-  const normalized = phone ? normalizeOrderPhone(phone) : "";
+  const normalized = normalizeOrderPhone(phone);
   return normalized.length > 0 && order.customer.phone === normalized;
 }
