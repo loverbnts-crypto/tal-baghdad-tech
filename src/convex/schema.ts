@@ -650,6 +650,21 @@ const schema = defineSchema(
       .index("by_user", ["userId"])
       .index("by_user_product", ["userId", "productId"]),
 
+    // Short-lived, single-use upload tickets — the storefront gate for file
+    // uploads (installment documents / repair photos). Guests may request a
+    // ticket (rate-capped per kind) and exchange it EXACTLY ONCE for a storage
+    // upload URL; see src/convex/uploads.ts + uploadAccess.ts.
+    uploadTickets: defineTable({
+      token: v.string(), // random UUID — the secret the caller exchanges
+      kind: v.string(), // "installment" | "repair"
+      createdAt: v.number(), // epoch ms when minted
+      expiresAt: v.number(), // epoch ms when it expires (TTL enforced server-side)
+      usedAt: v.optional(v.number()), // epoch ms when consumed (single use)
+      userId: v.optional(v.id("users")), // caller when signed in (informational)
+    })
+      .index("by_token", ["token"])
+      .index("by_kind", ["kind"]),
+
     // add other tables here
 
     // tableName: defineTable({

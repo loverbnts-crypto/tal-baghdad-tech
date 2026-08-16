@@ -12,6 +12,7 @@ import {
   type Role,
 } from "./roles";
 import { roleValidator } from "./schema";
+import { computeStaffSyncOutcome } from "./staffSync";
 import {
   mutation,
   query,
@@ -536,11 +537,13 @@ export const resetEmail = mutation({
 });
 
 /**
- * Any signed-in user: after a successful OTP login, this checks whether the
- * account's email matches a pre-created employee record (added by the Super
- * Admin via addEmployee). If it does, the staff role + profile fields are
- * applied to the authenticated account so employees automatically gain their
- * correct role and permissions without any manual step. Also records lastLogin.
+ * Any signed-in user: syncs staff state after a successful login. The ONLY
+ * role this function can ever apply is the one already stored on the account
+ * (e.g. a staff member who signed in through the staff-otp flow) — it can
+ * never promote a customer. See src/convex/staffSync.ts for the policy and
+ * the security rationale; staff roles are granted exclusively by a Super
+ * Admin (addEmployee / changeRole / ensureFirstAdmin) or by the staff-otp
+ * flow, which only signs in accounts whose stored role is ALREADY staff.
  */
 export const syncStaffRole = mutation({
   args: {},
@@ -551,35 +554,13 @@ export const syncStaffRole = mutation({
     const me = await ctx.db.get(userId);
     if (!me) return { matched: false, role: null };
 
-    // Always record last login for staff members.
-    if (isStaff(me)) {
+    const outcome = computeStaffSyncOutcome({ isStaff: isStaff(me) });
+
+    // Staff members get their lastLogin refreshed; customers are never
+    // promoted — the outcome's role is always null.
+    if (outcome.lastLogin) {
       await ctx.db.patch(userId, { lastLogin: Date.now() });
-      return { matched: true, role: me.role };
     }
-
-    const myEmail = me.email;
-    if (!myEmail) return { matched: false, role: null };
-
-    // Look for a pre-created employee record with the same email.
-    const employee = await ctx.db
-      .query("users")
-      .withIndex("email", (q) => q.eq("email", myEmail.toLowerCase()))
-      .first();
-
-    if (
-      employee &&
-      (employee.role === ROLES.ADMIN || employee.role === ROLES.EMPLOYEE)
-    ) {
-      await ctx.db.patch(userId, {
-        role: employee.role,
-        joined: employee.joined ?? Date.now(),
-        jobTitle: employee.jobTitle,
-        phone: employee.phone,
-        lastLogin: Date.now(),
-      });
-      return { matched: true, role: employee.role };
-    }
-
-    return { matched: false, role: null };
+    return { matched: outcome.matched, role: me.role ?? null };
   },
 });
