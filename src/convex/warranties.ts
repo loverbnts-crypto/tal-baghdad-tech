@@ -7,6 +7,8 @@ import {
   type WarrantyClaimStatus,
   type WarrantyStatus,
 } from "./schema";
+import { canViewWarranty } from "./warrantyAccess";
+import { normalizeOrderPhone } from "./orderAccess";
 import {
   mutation,
   query,
@@ -48,10 +50,6 @@ export function addMonths(start: number, months: number): number {
   const d = new Date(start);
   d.setMonth(d.getMonth() + months);
   return d.getTime();
-}
-
-function normalizePhone(raw: string): string {
-  return raw.trim().replace(/\s+/g, "").replace(/^\+?964/, "0");
 }
 
 /* ------------------------------------------------------------------ */
@@ -183,13 +181,22 @@ export async function generateWarrantiesForOrder(
 /* ------------------------------------------------------------------ */
 
 /**
- * Public: lookup a warranty by its number, or by phone + invoice number.
- * Returns the certificate (with a fresh status) plus its claim history.
+ * Public: lookup a warranty by its number + the phone used at purchase, or
+ * by phone + invoice number.
+ *
+ * Ownership is verified server-side (src/convex/warrantyAccess.ts): the
+ * certificate is NEVER revealed by the (sequential, guessable) warranty
+ * number alone — the caller must prove the exact phone stored on the
+ * certificate. The same phone normalization as the order lookup is used
+ * (normalizeOrderPhone from orderAccess.ts). Anything other than the exact
+ * phone (missing, blank, wrong) raises the same "not found" error so no data
+ * ever leaks. Returns the certificate (with a fresh status) plus its claim
+ * history.
  */
 export const lookup = query({
   args: {
     warrantyNumber: v.optional(v.string()),
-    phone: v.optional(v.string()),
+    phone: v.string(),
     invoiceNumber: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
@@ -202,7 +209,7 @@ export const lookup = query({
         .withIndex("by_warrantyNumber", (q) => q.eq("warrantyNumber", num))
         .first();
     } else {
-      const phone = normalizePhone(args.phone ?? "");
+      const phone = normalizeOrderPhone(args.phone);
       const invoice = (args.invoiceNumber ?? "").trim().toUpperCase();
       if (phone && invoice) {
         warranty = await ctx.db
@@ -213,7 +220,19 @@ export const lookup = query({
       }
     }
 
-    if (!warranty) {
+    // Ownership proof: the phone used at purchase is required and must match
+    // the one stored on the certificate. A warranty number alone never
+    // reveals anything — a missing/blank/wrong phone is treated exactly like
+    // "not found" so no data leaks.
+    if (
+      !warranty ||
+      !canViewWarranty(
+        warranty,
+        args.warrantyNumber,
+        args.phone,
+        args.invoiceNumber,
+      )
+    ) {
       throw new ConvexError(
         "لم يتم العثور على ضمان مطابق — تحقق من البيانات وأعد المحاولة",
       );

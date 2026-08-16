@@ -428,31 +428,36 @@ function WarrantyResult({
 }
 
 function LookupForm({
+  initialNumber,
   onLookup,
 }: {
+  initialNumber?: string;
   onLookup: (args: {
+    phone: string;
     warrantyNumber?: string;
-    phone?: string;
     invoiceNumber?: string;
   }) => void;
 }) {
   const [mode, setMode] = useState<"number" | "invoice">("number");
-  const [warrantyNumber, setWarrantyNumber] = useState("");
+  const [warrantyNumber, setWarrantyNumber] = useState(initialNumber ?? "");
   const [phone, setPhone] = useState("");
   const [invoiceNumber, setInvoiceNumber] = useState("");
 
   const submit = () => {
+    if (!/^0\d{9,10}$/.test(phone.replace(/\s/g, ""))) {
+      toast.error("يرجى إدخال رقم هاتف صحيح — مثال: 07701234567");
+      return;
+    }
     if (mode === "number") {
       if (!warrantyNumber.trim()) {
         toast.error("يرجى إدخال رقم الضمان");
         return;
       }
-      onLookup({ warrantyNumber: warrantyNumber.trim() });
+      onLookup({
+        warrantyNumber: warrantyNumber.trim(),
+        phone: phone.replace(/\s/g, ""),
+      });
     } else {
-      if (!/^0\d{9,10}$/.test(phone.replace(/\s/g, ""))) {
-        toast.error("يرجى إدخال رقم هاتف صحيح — مثال: 07701234567");
-        return;
-      }
       if (!invoiceNumber.trim()) {
         toast.error("يرجى إدخال رقم الفاتورة");
         return;
@@ -507,6 +512,23 @@ function LookupForm({
             <p className="mt-2 text-[11px] text-white/40">
               ستجده في شهادة الضمان التي تصلك عند استلام طلبك، أو في رسالة التفعيل.
             </p>
+            <div className="mt-4">
+              <Label className="mb-1.5 block text-xs font-bold text-white/60">
+                رقم الهاتف المستخدم عند الشراء
+              </Label>
+              <Input
+                dir="ltr"
+                inputMode="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && submit()}
+                placeholder="07701234567"
+                className="h-12 rounded-xl border-white/15 bg-white/10 text-end text-sm text-white placeholder:text-white/30 focus:border-gold/50"
+              />
+              <p className="mt-2 text-[11px] text-white/40">
+                مطلوب لإثبات الملكية — يجب أن يطابق الهاتف المسجل على الشهادة.
+              </p>
+            </div>
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
@@ -555,13 +577,13 @@ function LookupForm({
 
 export default function WarrantyPage() {
   const [params] = useSearchParams();
+  // A warranty number alone (e.g. from a QR scan) never reveals a certificate —
+  // it only pre-fills the form. The phone used at purchase is the ownership
+  // proof the server requires, so no lookup ever starts without it.
+  const initialNumber = params.get("number") ?? undefined;
   const [lookupArgs, setLookupArgs] = useState<
-    { warrantyNumber?: string; phone?: string; invoiceNumber?: string } | null
-  >(() => {
-    const number = params.get("number");
-    if (number) return { warrantyNumber: number };
-    return null;
-  });
+    { phone: string; warrantyNumber?: string; invoiceNumber?: string } | null
+  >(null);
   const [attempted, setAttempted] = useState(false);
 
   useEffect(() => {
@@ -576,8 +598,8 @@ export default function WarrantyPage() {
   const searching = lookupArgs !== null && result === undefined && !attempted;
 
   const handleLookup = (args: {
+    phone: string;
     warrantyNumber?: string;
-    phone?: string;
     invoiceNumber?: string;
   }) => {
     setLookupArgs(args);
@@ -650,7 +672,7 @@ export default function WarrantyPage() {
                   </div>
 
                   <FadeUp delay={0.15} className="w-full">
-                    <LookupForm onLookup={handleLookup} />
+                    <LookupForm initialNumber={initialNumber} onLookup={handleLookup} />
                   </FadeUp>
                 </div>
               </section>

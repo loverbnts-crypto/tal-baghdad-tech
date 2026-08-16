@@ -13,9 +13,13 @@
  *   3. warrantyNumber + the correct phone is allowed.
  *   4. Phone normalization (964…, spaces, case) does not break legitimate
  *      access, and the invoice path still requires phone + invoice.
+ *   5. The phone proof uses the SAME normalization as the order lookup
+ *      (normalizeOrderPhone from orderAccess.ts) — one safe normalizer
+ *      across the whole store.
  */
 
 import { canViewWarranty } from "../convex/warrantyAccess";
+import { normalizeOrderPhone } from "../convex/orderAccess";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -141,6 +145,32 @@ assert(
 );
 
 // ---------------------------------------------------------------------------
+// 7. Shared normalization — the SAME safe normalizer as the order lookup
+// ---------------------------------------------------------------------------
+console.log("\n🔗 7. Shared normalization with orders (orderAccess.normalizeOrderPhone)\n");
+
+assert(
+  normalizeOrderPhone("+9647701234567") === "07701234567",
+  "normalizeOrderPhone(+964…) → 0XXXXXXXXX (the stored shape)",
+);
+assert(
+  canViewWarranty(cert, "TB-WRN-1001", normalizeOrderPhone("+964 770 123 4567"), undefined),
+  "proof flows through normalizeOrderPhone → allowed",
+);
+assert(
+  canViewWarranty(cert, "TB-WRN-1001", "0770-123-4567", undefined),
+  "phone with dashes (strict digit normalization) → allowed",
+);
+assert(
+  canViewWarranty.length === 4,
+  "canViewWarranty takes exactly (warranty, number, phone, invoice) — no bypass parameter exists",
+);
+assert(
+  canViewWarranty(cert, "TB-WRN-1001", "07701234567", "TB-9999"),
+  "number path ignores a WRONG invoice → still allowed (proof is the phone)",
+);
+
+// ---------------------------------------------------------------------------
 // Summary
 // ---------------------------------------------------------------------------
 console.log("\n" + "=".repeat(50));
@@ -154,7 +184,7 @@ if (errors.length > 0) {
   process.exit(1);
 } else {
   console.log(
-    "✅ All warranty-lookup tests passed — a warranty number alone never reveals the certificate.",
+    "✅ All warranty-lookup tests passed — a warranty number alone never reveals the certificate; the exact checkout phone is required and shares the orders normalizer.",
   );
   process.exit(0);
 }
