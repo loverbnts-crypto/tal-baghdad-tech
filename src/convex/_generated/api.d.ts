@@ -29,6 +29,7 @@ import type * as roles from "../roles.js";
 import type * as staffOtp from "../staffOtp.js";
 import type * as users from "../users.js";
 import type * as warranties from "../warranties.js";
+import type * as warrantyAccess from "../warrantyAccess.js";
 import type * as wishlist from "../wishlist.js";
 
 import type {
@@ -59,6 +60,7 @@ declare const fullApi: ApiFromModules<{
   staffOtp: typeof staffOtp;
   users: typeof users;
   warranties: typeof warranties;
+  warrantyAccess: typeof warrantyAccess;
   wishlist: typeof wishlist;
 }>;
 
