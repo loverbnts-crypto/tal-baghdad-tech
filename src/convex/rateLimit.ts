@@ -1,19 +1,23 @@
 /**
  * Storefront rate-limiting policy (pure — no Convex imports) shared by the
- * `orders.createOrder` and `inquiries.create` mutations and their security
- * tests (src/scripts/verify-rate-limit.ts).
+ * `orders.createOrder`, `inquiries.create`, `repairs.submit` and
+ * `installments.submit` mutations and their security tests
+ * (src/scripts/verify-rate-limit.ts, src/scripts/verify-submit-rate-limit.ts).
  *
  * Model: sliding-window counting over ALREADY-PERSISTED rows. Every
- * successful order / inquiry for a caller's key is a row in the orders /
- * inquiries tables, so the limit is enforced by counting rows created inside
- * the window using the EXISTING indexes — no new table, index or schema
- * change is needed.
+ * successful order / inquiry / repair request / installment request for a
+ * caller's key is a row in its table, so the limit is enforced by counting
+ * rows created inside the window using the EXISTING indexes — no new table,
+ * index or schema change is needed.
  *
  * Key: the signed-in user id when available (stable per account, cannot be
  * rotated by editing the form), otherwise the normalized phone — the business
  * identity the whole store already uses (customers dedupe, coupon per-phone
- * limits, order access). Convex does not expose client IPs, so these are the
- * only practical server-side identities.
+ * limits, order access). For repair/installment requests the phone is always
+ * the key: those tables carry no userId column, so the normalized phone (the
+ * validated identity stored on every request, indexed by by_phone) is used,
+ * exactly like inquiries.create. Convex does not expose client IPs, so these
+ * are the only practical server-side identities.
  *
  * Why rows instead of a separate counter table:
  *   - Zero extra writes and zero schema change.
@@ -23,9 +27,10 @@
  *     from the database); there is no client-controllable input in the
  *     decision, so the limit cannot be bypassed by editing frontend values.
  *
- * Limits: generous enough that normal multi-order checkout and a follow-up
- * inquiry are never blocked, while scripted flooding (hundreds of rows in
- * minutes, stock draining via fake orders) is stopped per identity.
+ * Limits: generous enough that normal multi-order checkout, a follow-up
+ * inquiry and a repair/installment submission are never blocked, while
+ * scripted flooding (hundreds of rows in minutes, stock draining via fake
+ * orders) is stopped per identity.
  */
 
 /** Sliding window for order creation (10 minutes). */
@@ -38,12 +43,27 @@ export const INQUIRY_RATE_WINDOW_MS = 10 * 60 * 1000;
 /** Max inquiries allowed per key inside the window. */
 export const INQUIRY_RATE_MAX_PER_WINDOW = 3;
 
-export type RateLimitKind = "order" | "inquiry";
+/** Sliding window for repair/installment request submission (10 minutes). */
+export const SUBMIT_RATE_WINDOW_MS = 10 * 60 * 1000;
+/** Max submissions allowed per key (normalized phone) inside the window. */
+export const SUBMIT_RATE_MAX_PER_WINDOW = 3;
+
+export type RateLimitKind =
+  | "order"
+  | "inquiry"
+  | "repair"
+  | "installment";
 
 /** The Arabic error surfaced to the customer when the limit is exceeded. */
 export function buildRateLimitError(kind: RateLimitKind): string {
   if (kind === "inquiry") {
     return "لقد تجاوزت الحد المسموح لإرسال الرسائل — يرجى الانتظار قليلاً ثم إعادة المحاولة";
+  }
+  if (kind === "repair") {
+    return "لقد تجاوزت الحد المسموح لتقديم طلبات الصيانة — يرجى الانتظار قليلاً ثم إعادة المحاولة";
+  }
+  if (kind === "installment") {
+    return "لقد تجاوزت الحد المسموح لتقديم طلبات التقسيط — يرجى الانتظار قليلاً ثم إعادة المحاولة";
   }
   return "لقد تجاوزت الحد المسموح لإنشاء الطلبات — يرجى الانتظار قليلاً ثم إعادة المحاولة";
 }

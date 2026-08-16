@@ -7,6 +7,13 @@ import {
 import { hasSectionAccess, isStaffRole, ROLES } from "./roles";
 import { normalizePhone } from "./customers";
 import {
+  buildRateLimitError,
+  countWithinWindow,
+  isRateLimited,
+  SUBMIT_RATE_MAX_PER_WINDOW,
+  SUBMIT_RATE_WINDOW_MS,
+} from "./rateLimit";
+import {
   mutation,
   query,
   type MutationCtx,
@@ -99,6 +106,14 @@ async function pushStatusEvent(
  * `uploads.requestUploadTicket` + `uploads.generateUploadUrl` mutations
  * (src/convex/uploads.ts) — this mutation only accepts already-uploaded
  * storage ids.
+ *
+ * Rate limiting: before anything is written, the caller's recent requests
+ * inside the sliding window are counted server-side (see rateLimit.ts). The
+ * key is the normalized phone — the validated business identity stored on
+ * every request (installment requests carry no userId column, so a signed-in
+ * caller is identified by their phone, exactly like inquiries.create). Only
+ * already-persisted requests count, so retrying after a validation error is
+ * never penalized and the limit cannot be bypassed from the frontend.
  */
 export const submit = mutation({
   args: {
@@ -165,6 +180,26 @@ export const submit = mutation({
     }
     if (!(INSTALLMENT_MONTHS as readonly number[]).includes(months)) {
       throw new ConvexError("مدة التقسيط يجب أن تكون 6 أو 12 أو 18 أو 24 شهراً");
+    }
+
+    // ---- rate limit: protect submission from scripted flooding ----------
+    // Same server-side mechanism as orders/inquiries (rateLimit.ts): count
+    // ALREADY-PERSISTED requests for this identity inside the sliding window
+    // via the existing by_phone index (no schema change). Failed validation
+    // attempts above never consume quota, and the decision depends only on
+    // database state — editing frontend values cannot bypass it.
+    const recentRequests = await ctx.db
+      .query("installmentRequests")
+      .withIndex("by_phone", (q) => q.eq("customer.phone", phone))
+      .order("desc")
+      .take(50);
+    const requestsInWindow = countWithinWindow(
+      recentRequests.map((r) => r._creationTime),
+      Date.now(),
+      SUBMIT_RATE_WINDOW_MS,
+    );
+    if (isRateLimited(requestsInWindow, SUBMIT_RATE_MAX_PER_WINDOW)) {
+      throw new ConvexError(buildRateLimitError("installment"));
     }
 
     const monthlyPayment = computeMonthlyPayment(price, downPayment, months);
