@@ -337,7 +337,6 @@ const VISUALS: Record<VisualKey, () => ReactElement> = {
 export default function HeroBanner() {
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(1);
-  const [paused, setPaused] = useState(false);
   const touchX = useRef<number | null>(null);
 
   const paginate = useCallback((d: number) => {
@@ -372,12 +371,16 @@ export default function HeroBanner() {
     }, 60);
   }, []);
 
-  /* Auto-play every 5 seconds; pause on hover. */
+  /* Auto-play every 5 seconds from the moment the page loads — on every
+     device. Hover-pause was removed on purpose: on touch devices the
+     first tap fires a synthesized mouseenter that used to freeze the
+     slider (no reliable mouseleave follows), so the hero never rotated
+     on its own for mobile visitors. The timer simply keeps running;
+     manual swipe and dot clicks still work and restart a full countdown. */
   useEffect(() => {
-    if (paused) return;
     const timer = setInterval(() => paginate(1), AUTOPLAY_MS);
     return () => clearInterval(timer);
-  }, [paused, paginate, index]);
+  }, [paginate, index]);
 
   const onTouchStart = (e: TouchEvent<HTMLDivElement>) => {
     touchX.current = e.touches[0].clientX;
@@ -399,8 +402,6 @@ export default function HeroBanner() {
       {/* ---- Full-width hero slider ---- */}
       <div
         className="relative h-[540px] overflow-hidden select-none sm:h-[600px] lg:h-[640px]"
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
         role="region"
