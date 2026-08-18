@@ -2,13 +2,16 @@
 //
 // Verified pg-mem facts (probed before writing this suite):
 //   * only SINGLE statements per call are reliable — everything is split
-//   * gen_random_uuid() via registerFunction is memoized per function — test
-//     fixtures always pass explicit UUIDs from JS
+//   * gen_random_uuid() must be registered with `impure: true` — pg-mem
+//     otherwise memoizes the function result, handing every seeded row the
+//     SAME id (real PostgreSQL evaluates the DEFAULT per row). Fixtures that
+//     do not rely on the DEFAULT still pass explicit UUIDs from JS.
 //   * triggers (BEFORE UPDATE/DELETE/TRUNCATE) are NOT fired — the
 //     append-only audit and updated_at behaviors are asserted at source level
 //     here and will be exercised against real PostgreSQL in a later phase
 //   * CREATE ROLE/GRANT/REVOKE, CREATE EXTENSION, GENERATED ALWAYS AS
-//     IDENTITY, DO $$ blocks, pg_trgm opclasses and RETURNING … INTO are not
+//     IDENTITY, DO $$ blocks, pg_trgm opclasses, RETURNING … INTO,
+//     WITH … INSERT and scalar subqueries in INSERT … SELECT are not
 //     supported — transformed or skipped, each recorded in the notes
 //
 // Every constraint that matters (FK + RESTRICT/CASCADE/SET NULL, CHECK,
@@ -32,6 +35,11 @@ export function createMemDb() {
     name: "gen_random_uuid",
     returns: DataType.uuid,
     implementation: () => randomUUID(),
+    // Real PostgreSQL evaluates DEFAULT gen_random_uuid() per row. pg-mem
+    // caches registered function results unless marked impure — without this,
+    // multi-row seeds (roles, permissions) get one shared id and violate
+    // roles_pkey / permissions_pkey.
+    impure: true,
   });
   return db;
 }
@@ -43,7 +51,18 @@ export function transformForPgMem(sql) {
     .replace(/CREATE EXTENSION[^;]+;/gi, "")
     .replace(/bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY/g, "BIGSERIAL PRIMARY KEY")
     .replace(/bigint GENERATED ALWAYS AS IDENTITY/g, "BIGSERIAL")
-    .replace(/DEFAULT ('[^']*')::jsonb/g, "DEFAULT $1");
+    .replace(/DEFAULT ('[^']*')::jsonb/g, "DEFAULT $1")
+    // pg-mem does not support WITH … INSERT, and mis-types the scalar
+    // subquery `(SELECT id FROM roles WHERE key = 'X')` as uuid[] in
+    // INSERT … SELECT. Rewrite the three role_permissions seeds to an
+    // equivalent JOIN form for the in-memory run only — the production
+    // migration keeps its original SQL byte-for-byte.
+    .replace(/WITH all_perms AS \([\s\S]*?(INSERT INTO role_permissions)/, "$1")
+    .replace(
+      /SELECT \(SELECT id FROM roles WHERE key = '(\w+)'\), id FROM permissions\b/g,
+      "SELECT r.id, p.id FROM roles r JOIN permissions p ON r.key = '$1'",
+    )
+    .replace(/WHERE key (NOT LIKE|IN)/g, "WHERE p.key $1");
 }
 
 // Split a SQL script into individual statements, respecting dollar-quoted
@@ -134,7 +153,7 @@ export function setUpFromMigrations(db, notes) {
   notes.push(`0001: ${r1.applied.length} statements applied (identity→BIGSERIAL, jsonb defaults de-cast for pg-mem).`);
 
   const r2 = applyStatements(db, transformForPgMem(readMigration("0002_seed_rbac.sql")), { failFast: true });
-  notes.push(`0002: ${r2.applied.length} statements applied (RBAC seed).`);
+  notes.push(`0002: ${r2.applied.length} statements applied (RBAC seed; WITH-CTE stripped + scalar subqueries rewritten as JOINs for pg-mem only).`);
 
   const r3 = applyStatements(db, transformForPgMem(readMigration("0003_audit_and_triggers.sql")));
   notes.push(`0003: ${r3.applied.length} applied, ${r3.skipped.length} skipped (DO $$ blocks + plpgsql triggers — pg-mem never fires triggers; append-only audit & updated_at are asserted at source level here, runtime-verified against real PostgreSQL in a later phase).`);
