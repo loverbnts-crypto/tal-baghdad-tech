@@ -59,12 +59,26 @@ function isSuspended(user) {
   return Boolean(user.employee && user.employee.suspendedAt);
 }
 
+// Business resources whose files are staff-only. Everything else is a
+// personal upload (avatar, repair photo submitted by the customer, ...).
+const STAFF_FILE_KINDS = new Set(["installment", "repair", "product", "banner", "warranty", "order"]);
+
 // Resource-level file access. A fileId/storageKey alone is never enough:
 // permission + role + resource ownership are all checked before any URL is
 // issued. Returns { allowed, reason }.
 function canAccessFile(user, file, ctx) {
   if (!user) return { allowed: false, reason: "unauthenticated" };
   if (isSuspended(user)) return { allowed: false, reason: "suspended" };
+
+  // Personal uploads (avatar / other): owner-only. Ownership alone grants
+  // access — a customer must be able to read back the photos they submitted
+  // without holding the staff `files.read` permission — and no one else may
+  // read them even with files.read (knowing the fileId is never enough).
+  if (!STAFF_FILE_KINDS.has(file.relatedKind)) {
+    if (file.uploadedBy === user.id) return { allowed: true };
+    return { allowed: false, reason: "not the file owner" };
+  }
+
   if (!hasPermission(user, "files.read")) return { allowed: false, reason: "missing files.read" };
 
   switch (file.relatedKind) {
@@ -97,8 +111,7 @@ function canAccessFile(user, file, ctx) {
       // Staff-only reads; ownership is enforced at the parent resource level.
       return { allowed: true };
     default:
-      // Personal uploads (avatar / other): owner only.
-      if (file.uploadedBy === user.id) return { allowed: true };
+      // Unreachable for staff kinds; personal kinds were handled above.
       return { allowed: false, reason: "not the file owner" };
   }
 }

@@ -61,7 +61,10 @@ Convex `number` (IQD) ⇄ SQL `bigint`.
 - **Files:** objects live in Private Object Storage; Postgres stores only
   opaque keys + metadata. Every download goes through the API →
   authenticate → authorize (permission + resource ownership) → short-lived
-  signed URL. Knowing a `fileId`/`storageKey` alone yields nothing.
+  signed URL. Knowing a `fileId`/`storageKey` alone yields nothing. Personal
+  uploads are owner-only (ownership alone grants access); staff resources
+  (installment/repair/product/banner/warranty/order) additionally require
+  `files.read` and, for assignments, `assignedTo`/`technicianId` matches.
 - **Audit:** `audit_logs` is append-only (role REVOKE + triggers blocking
   UPDATE/DELETE/TRUNCATE even for the owner); row-level change capture writes
   actor (`SET LOCAL app.actor_user_id`), action, resource, resource_id, IP, UA.
@@ -80,11 +83,24 @@ node backend/tests/run-all.js
 ```
 
 - `run-db-tests.js` — in-memory PostgreSQL (pg-mem) against `0001`/`0002` and
-  the emulatable parts of `0003`: FK, CHECK, UNIQUE, ENUM, RBAC seed,
-  append-only audit, transactions. Constructs pg-mem cannot parse
-  (extensions, `GENERATED ALWAYS AS IDENTITY`, `DO $$` blocks, `pg_trgm`,
-  `RETURNING … INTO`) are listed per-test as **not emulated** and are covered
-  by source review now and a real-Postgres integration suite in Phase 3+.
+  the emulatable parts of `0003`: FK + RESTRICT/CASCADE/SET NULL, CHECK,
+  UNIQUE, ENUM, NOT NULL, identity, RBAC seed, transactions. pg-mem quirks
+  are handled inside `apply-migrations.js` **for the in-memory run only**
+  (the production migrations stay byte-identical):
+  - `gen_random_uuid()` is registered `impure: true` (pg-mem memoizes
+    function results by default, which would give every seeded row the same id);
+  - the `WITH … INSERT` CTE prefix of the super_admin seed is stripped
+    (unused CTEs) and the three `role_permissions` seeds are rewritten from
+    scalar subqueries to an equivalent JOIN form with uniquely aliased
+    columns (pg-mem mis-types scalar subqueries as arrays and maps INSERT
+    targets by select-column name);
+  - `BEGIN`/`COMMIT`/`ROLLBACK` only work when their statements share one
+    call, so transaction tests run the sequence as a single statement.
+  Constructs pg-mem cannot parse (extensions, `GENERATED ALWAYS AS IDENTITY`,
+  `DO $$` blocks, plpgsql triggers, `pg_trgm`, `RETURNING … INTO`, role
+  grants) are listed per-migration as **not emulated** and are covered by
+  source-level assertions here plus a real-Postgres integration suite in
+  Phase 3+.
 - `run-policy-tests.js` — pure-JS authorization policy tests (RBAC +
   resource-level file access + suspension), the exact rules the API layer
   will enforce.

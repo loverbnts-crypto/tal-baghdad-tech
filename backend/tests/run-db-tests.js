@@ -204,17 +204,17 @@ export function run() {
   });
 
   // ------------------------------------------------------------------ H) transactions
+  // pg-mem only honors BEGIN/COMMIT/ROLLBACK when they share a single call
+  // with their statements (separate calls auto-commit each time). The
+  // combined-form tests below still exercise REAL rollback semantics: a
+  // rolled-back insert must be gone, a committed insert must persist.
   test("H1: ROLLBACK discards the insert", () => {
-    n("BEGIN");
-    n(`INSERT INTO users (id, email, is_anonymous) VALUES ('${U()}', 'tx1@example.com', false)`);
-    n("ROLLBACK");
+    n(`BEGIN; INSERT INTO users (id, email, is_anonymous) VALUES ('${U()}', 'tx1@example.com', false); ROLLBACK;`);
     const r = q(`SELECT count(*) AS c FROM users WHERE email = 'tx1@example.com'`);
     if (Number(r.c) !== 0) throw new Error("rollback leaked a row");
   });
   test("H2: COMMIT persists the insert", () => {
-    n("BEGIN");
-    n(`INSERT INTO users (id, email, is_anonymous) VALUES ('${U()}', 'tx2@example.com', false)`);
-    n("COMMIT");
+    n(`BEGIN; INSERT INTO users (id, email, is_anonymous) VALUES ('${U()}', 'tx2@example.com', false); COMMIT;`);
     const r = q(`SELECT count(*) AS c FROM users WHERE email = 'tx2@example.com'`);
     if (Number(r.c) !== 1) throw new Error("commit lost a row");
   });
