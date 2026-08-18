@@ -1,6 +1,14 @@
 import fp from "fastify-plugin";
 import { ApiError, internal } from "../common/errors.js";
 export default fp(async (app, opts) => {
+    // Unknown routes are handled by the not-found handler, NOT the error
+    // handler — without this, a 404 returns Fastify's default body instead
+    // of the API error envelope.
+    app.setNotFoundHandler((request, reply) => {
+        return reply.status(404).send({
+            error: { code: "not_found", message: "المسار غير موجود", requestId: request.requestId ?? "unknown" },
+        });
+    });
     app.setErrorHandler(async (err, request, reply) => {
         const requestId = request.requestId ?? "unknown";
         if (err instanceof ApiError) {

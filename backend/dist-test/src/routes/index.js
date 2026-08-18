@@ -1,4 +1,5 @@
 import { registerAuthRoutes } from "../auth/auth.routes.js";
+import { registerUsersRoutes } from "../users/users.routes.js";
 import { registerFilesRoutes } from "../files/files.routes.js";
 import { registerUploadsRoutes } from "../uploads/uploads.routes.js";
 import { registerProductsRoutes } from "../products/products.routes.js";
@@ -12,32 +13,35 @@ import { registerInquiriesRoutes } from "../inquiries/inquiries.routes.js";
 import { registerCmsRoutes } from "../cms/cms.routes.js";
 import { registerAnalyticsRoutes } from "../analytics/analytics.routes.js";
 import { registerEmployeesRoutes } from "../employees/employees.routes.js";
-import { registerUsersRoutes } from "../users/users.routes.js";
+/** Mount one module router under `${prefix}` (inside the /api/v1 scope). */
+function mount(app, prefix, register) {
+    app.register(async (m) => register(m), { prefix });
+}
 export function registerApiRoutes(app, deps) {
     app.register(async (api) => {
         // Health inside the versioned namespace too.
         api.get("/health", async () => ({ status: "ok", service: "tel-baghdad-api", version: "v1" }));
-        registerAuthRoutes(api, {
+        mount(api, "/auth", (m) => registerAuthRoutes(m, {
             auth: deps.auth,
             mfa: deps.mfa,
             sessions: deps.sessions,
             authMiddleware: deps.authMiddleware,
             audit: deps.audit,
             mfaIssuer: deps.env.MFA_ISSUER,
-        });
-        registerUsersRoutes(api, { db: deps.db, authMiddleware: deps.authMiddleware });
-        registerFilesRoutes(api, { files: deps.files, authMiddleware: deps.authMiddleware, audit: deps.audit });
-        registerUploadsRoutes(api, { db: deps.db, storage: deps.storage, authMiddleware: deps.authMiddleware });
-        registerProductsRoutes(api, { products: deps.products, authMiddleware: deps.authMiddleware });
-        registerOrdersRoutes(api, { orders: deps.orders, authMiddleware: deps.authMiddleware, audit: deps.audit });
-        registerWarrantiesRoutes(api, { warranties: deps.warranties, authMiddleware: deps.authMiddleware, audit: deps.audit });
-        registerRepairsRoutes(api, { repairs: deps.repairs, authMiddleware: deps.authMiddleware });
-        registerInstallmentsRoutes(api, { installments: deps.installments, authMiddleware: deps.authMiddleware });
-        registerCustomersRoutes(api, { customers: deps.customers, authMiddleware: deps.authMiddleware });
-        registerCouponsRoutes(api, { coupons: deps.coupons, authMiddleware: deps.authMiddleware });
-        registerInquiriesRoutes(api, { db: deps.db, authMiddleware: deps.authMiddleware });
-        registerCmsRoutes(api, { db: deps.db, authMiddleware: deps.authMiddleware });
-        registerAnalyticsRoutes(api, { db: deps.db, authMiddleware: deps.authMiddleware });
-        registerEmployeesRoutes(api, { db: deps.db, authMiddleware: deps.authMiddleware, audit: deps.audit });
+        }));
+        mount(api, "/users", (m) => registerUsersRoutes(m, { db: deps.db, authMiddleware: deps.authMiddleware, audit: deps.audit }));
+        mount(api, "/files", (m) => registerFilesRoutes(m, { files: deps.files, authMiddleware: deps.authMiddleware, audit: deps.audit }));
+        mount(api, "/uploads", (m) => registerUploadsRoutes(m, { db: deps.db, storage: deps.storage, authMiddleware: deps.authMiddleware }));
+        mount(api, "/products", (m) => registerProductsRoutes(m, { products: deps.products, authMiddleware: deps.authMiddleware }));
+        mount(api, "/orders", (m) => registerOrdersRoutes(m, { orders: deps.orders, authMiddleware: deps.authMiddleware, audit: deps.audit }));
+        mount(api, "/warranties", (m) => registerWarrantiesRoutes(m, { warranties: deps.warranties, authMiddleware: deps.authMiddleware, audit: deps.audit }));
+        mount(api, "/repairs", (m) => registerRepairsRoutes(m, { repairs: deps.repairs, authMiddleware: deps.authMiddleware }));
+        mount(api, "/installments", (m) => registerInstallmentsRoutes(m, { installments: deps.installments, authMiddleware: deps.authMiddleware }));
+        mount(api, "/customers", (m) => registerCustomersRoutes(m, { customers: deps.customers, authMiddleware: deps.authMiddleware }));
+        mount(api, "/coupons", (m) => registerCouponsRoutes(m, { coupons: deps.coupons, authMiddleware: deps.authMiddleware }));
+        mount(api, "/inquiries", (m) => registerInquiriesRoutes(m, { db: deps.db, authMiddleware: deps.authMiddleware }));
+        mount(api, "/cms", (m) => registerCmsRoutes(m, { db: deps.db, authMiddleware: deps.authMiddleware }));
+        mount(api, "/analytics", (m) => registerAnalyticsRoutes(m, { db: deps.db, authMiddleware: deps.authMiddleware }));
+        mount(api, "/employees", (m) => registerEmployeesRoutes(m, { db: deps.db, authMiddleware: deps.authMiddleware, audit: deps.audit }));
     }, { prefix: "/api/v1" });
 }

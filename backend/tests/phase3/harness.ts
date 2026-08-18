@@ -13,7 +13,40 @@
  *  - The dev mailer (NODE_ENV=test, no RESEND_API_KEY) logs OTP codes via
  *    the injected logger — the harness captures them so tests can redeem
  *    real codes through the real endpoint.
+ *
+ * Sandbox polyfill — THIS ENVIRONMENT ONLY:
+ *  - The in-browser Node runtime used by Freebuff Web does not implement
+ *    `AsyncResource.prototype.bind` (async_hooks is partially stubbed).
+ *    Fastify 5.12 calls `new AsyncResource(...).bind(onDone)` for every
+ *    request body parse, so without this the whole integration suite fails
+ *    with "resource.bind is not a function" regardless of the code under
+ *    test. Real Node (>=16) ships this method; production servers are
+ *    unaffected — this patch exists solely so the tests can run inside the
+ *    sandbox.
  */
+import { AsyncResource } from "node:async_hooks";
+
+if (typeof (AsyncResource.prototype as { bind?: unknown }).bind !== "function") {
+  (AsyncResource.prototype as unknown as {
+    bind(fn: (...args: unknown[]) => unknown): (...args: unknown[]) => unknown;
+  }).bind = function (this: AsyncResource, fn: (...args: unknown[]) => unknown) {
+    if (typeof fn !== "function") {
+      throw new TypeError("bind(fn): fn must be a function");
+    }
+    // If runInAsyncScope is available use it; otherwise plain binding is
+    // sufficient for the sandbox (no async-context propagation needed).
+    const scope = (
+      this as AsyncResource & {
+        runInAsyncScope?: (fn: (...args: unknown[]) => unknown, thisArg?: unknown, ...args: unknown[]) => unknown;
+      }
+    ).runInAsyncScope;
+    if (typeof scope === "function") {
+      return (...args: unknown[]) => scope.call(this, fn, this, ...args);
+    }
+    return fn.bind(this);
+  };
+}
+
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { DataType } from "pg-mem";
